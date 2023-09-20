@@ -48,6 +48,17 @@ __all__ = ['VisionTransformer']  # model_registry will add each entrypoint fn to
 
 _logger = logging.getLogger(__name__)
 
+# the author and inventor of core atttention is Dr Zanyar Zohourianshahzadi Ph.D. Postdoc at UCCS under supervision of Dr. Terry Boult
+def core_attention(query, mask=None, dropout=None):
+    "Compute 'Scaled Dot Product Attention'"
+    d_k = query.size(-1)
+    scores = torch.matmul(query, query.transpose(-2, -1)) / math.sqrt(d_k)
+    if mask is not None:
+        scores = scores.masked_fill(mask == 0, -1e9)
+    p_attn = F.softmax(scores, dim = -1)
+    if dropout is not None:
+        p_attn = dropout(p_attn)
+    return torch.matmul(p_attn, query)
 
 class Attention(nn.Module):
     fused_attn: Final[bool]
@@ -69,7 +80,8 @@ class Attention(nn.Module):
         self.scale = self.head_dim ** -0.5
         self.fused_attn = use_fused_attn()
 
-        self.qkv = nn.Linear(dim, dim * 3, bias=qkv_bias)
+        #self.qkv = nn.Linear(dim, dim * 3, bias=qkv_bias)
+        self.qkv = nn.Linear(dim, dim, bias=qkv_bias)
         self.q_norm = norm_layer(self.head_dim) if qk_norm else nn.Identity()
         self.k_norm = norm_layer(self.head_dim) if qk_norm else nn.Identity()
         self.attn_drop = nn.Dropout(attn_drop)
@@ -77,9 +89,13 @@ class Attention(nn.Module):
         self.proj_drop = nn.Dropout(proj_drop)
 
     def forward(self, x):
-        B, N, C = x.shape
-        qkv = self.qkv(x).reshape(B, N, 3, self.num_heads, self.head_dim).permute(2, 0, 3, 1, 4)
-        q, k, v = qkv.unbind(0)
+        # OUR CODING BEGINS HERE ZZOHOURI AT UCCS
+        #B, N, C = x.shape
+        #qkv = self.qkv(x).reshape(B, N, 3, self.num_heads, self.head_dim).permute(2, 0, 3, 1, 4)
+        #q, k, v = qkv.unbind(0)
+        B, N, _ = x.shape
+        qkv = self.qkv(x).reshape(B, N, self.num_heads, self.head_dim).permute(0, 2, 1, 3)
+        
         q, k = self.q_norm(q), self.k_norm(k)
 
         if self.fused_attn:
@@ -470,7 +486,7 @@ class VisionTransformer(nn.Module):
         if patch_drop_rate > 0:
             self.patch_drop = PatchDropout(
                 patch_drop_rate,
-                num_prefix_tokens=self.num_prefix_tokens,
+                num_prefix_tokens=self.num_prefix_tokens,p
             )
         else:
             self.patch_drop = nn.Identity()
