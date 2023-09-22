@@ -49,12 +49,10 @@ __all__ = ['VisionTransformer']  # model_registry will add each entrypoint fn to
 _logger = logging.getLogger(__name__)
 
 # the author and inventor of core atttention is Dr Zanyar Zohourianshahzadi Ph.D. Postdoc at UCCS under supervision of Dr. Terry Boult
-def core_attention(query, mask=None, dropout=None):
+def unified_core_attention(query, dropout=None):
     "Compute 'Scaled Dot Product Attention'"
     d_k = query.size(-1)
     scores = torch.matmul(query, query.transpose(-2, -1)) / math.sqrt(d_k)
-    if mask is not None:
-        scores = scores.masked_fill(mask == 0, -1e9)
     p_attn = F.softmax(scores, dim = -1)
     if dropout is not None:
         p_attn = dropout(p_attn)
