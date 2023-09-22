@@ -48,7 +48,9 @@ __all__ = ['VisionTransformer']  # model_registry will add each entrypoint fn to
 
 _logger = logging.getLogger(__name__)
 
-# the author and inventor of core atttention is Dr Zanyar Zohourianshahzadi Ph.D. Postdoc at UCCS under supervision of Dr. Terry Boult
+# Dr.AI: the following code is for unified core attention and the following modifications are made by
+# Dr. Zanyar Zohourianshahzadi Ph.D. Postdoc at UCCS under supervision of Dr. Terrance Edward Boult.
+
 def unified_core_attention(query, dropout=None):
     "Compute 'Scaled Dot Product Attention"
     d_k = query.size(-1)
@@ -57,6 +59,7 @@ def unified_core_attention(query, dropout=None):
     if dropout is not None:
         p_attn = dropout(p_attn)
     return torch.matmul(p_attn, query)
+
 
 class Attention(nn.Module):
     fused_attn: Final[bool]
@@ -251,11 +254,11 @@ class ParallelScalingBlock(nn.Module):
         self.scale = self.head_dim ** -0.5
         self.fused_attn = use_fused_attn()
         mlp_hidden_dim = int(mlp_ratio * dim)
-        in_proj_out_dim = mlp_hidden_dim + 3 * dim
+        in_proj_out_dim = mlp_hidden_dim + dim
 
         self.in_norm = norm_layer(dim)
         self.in_proj = nn.Linear(dim, in_proj_out_dim, bias=qkv_bias)
-        self.in_split = [mlp_hidden_dim] + [dim] * 3
+        self.in_split = [mlp_hidden_dim] + [dim]
         if qkv_bias:
             self.register_buffer('qkv_bias', None)
             self.register_parameter('mlp_bias', None)
@@ -285,23 +288,22 @@ class ParallelScalingBlock(nn.Module):
             y = F.linear(y, self.in_proj.weight, torch.cat((self.qkv_bias, self.mlp_bias)))
         else:
             y = self.in_proj(y)
-        x_mlp, q, k, v = torch.split(y, self.in_split, dim=-1)
+        x_mlp, qkv = torch.split(y, self.in_split, dim=-1)
 
         # Dot product attention w/ qk norm
-        q = self.q_norm(q.view(B, N, self.num_heads, self.head_dim)).transpose(1, 2)
-        k = self.k_norm(k.view(B, N, self.num_heads, self.head_dim)).transpose(1, 2)
-        v = v.view(B, N, self.num_heads, self.head_dim).transpose(1, 2)
+        #q = self.q_norm(q.view(B, N, self.num_heads, self.head_dim)).transpose(1, 2)
+        #k = self.k_norm(k.view(B, N, self.num_heads, self.head_dim)).transpose(1, 2)
+        qkv = self.qkv_norm(qkv.view(B, N, self.num_heads, self.head_dim)).transpose(1, 2)
+        
+        qkv_ = qkv.view(B, N, self.num_heads, self.head_dim).transpose(1, 2)
         if self.fused_attn:
-            x_attn = F.scaled_dot_product_attention(
-                q, k, v,
-                dropout_p=self.attn_drop.p,
-            )
+            x_attn = unified_core_attention(qkv, self.attn_drop)
         else:
-            q = q * self.scale
-            attn = q @ k.transpose(-2, -1)
+            qkv = qkv * self.scale
+            attn = qkv @ qkv.transpose(-2, -1)
             attn = attn.softmax(dim=-1)
             attn = self.attn_drop(attn)
-            x_attn = attn @ v
+            x_attn = attn @ qkv_
         x_attn = x_attn.transpose(1, 2).reshape(B, N, C)
         x_attn = self.attn_out_proj(x_attn)
 
