@@ -50,7 +50,7 @@ _logger = logging.getLogger(__name__)
 
 # the author and inventor of core atttention is Dr Zanyar Zohourianshahzadi Ph.D. Postdoc at UCCS under supervision of Dr. Terry Boult
 def unified_core_attention(query, dropout=None):
-    "Compute 'Scaled Dot Product Attention'"
+    "Compute 'Scaled Dot Product Attention"
     d_k = query.size(-1)
     scores = torch.matmul(query, query.transpose(-2, -1)) / math.sqrt(d_k)
     p_attn = F.softmax(scores, dim = -1)
@@ -80,8 +80,9 @@ class Attention(nn.Module):
 
         #self.qkv = nn.Linear(dim, dim * 3, bias=qkv_bias)
         self.qkv = nn.Linear(dim, dim, bias=qkv_bias)
-        self.q_norm = norm_layer(self.head_dim) if qk_norm else nn.Identity()
-        self.k_norm = norm_layer(self.head_dim) if qk_norm else nn.Identity()
+        #self.q_norm = norm_layer(self.head_dim) if qk_norm else nn.Identity()
+        #self.k_norm = norm_layer(self.head_dim) if qk_norm else nn.Identity()
+        self.qkv_norm = norm_layer(self.head_dim) if qk_norm else nn.Identity()
         self.attn_drop = nn.Dropout(attn_drop)
         self.proj = nn.Linear(dim, dim)
         self.proj_drop = nn.Dropout(proj_drop)
@@ -94,19 +95,17 @@ class Attention(nn.Module):
         B, N, _ = x.shape
         qkv = self.qkv(x).reshape(B, N, self.num_heads, self.head_dim).permute(0, 2, 1, 3)
         
-        q, k = self.q_norm(q), self.k_norm(k)
+        #q, k = self.q_norm(q), self.k_norm(k)
+        qkv = self.qkv_norm(qkv)
 
         if self.fused_attn:
-            x = F.scaled_dot_product_attention(
-                q, k, v,
-                dropout_p=self.attn_drop.p,
-            )
+            x = unified_core_attention(qkv, self.attn_drop)
         else:
-            q = q * self.scale
-            attn = q @ k.transpose(-2, -1)
+            qkv = qkv * self.scale
+            attn = qkv @ qkv.transpose(-2, -1)
             attn = attn.softmax(dim=-1)
             attn = self.attn_drop(attn)
-            x = attn @ v
+            x = attn @ qkv
 
         x = x.transpose(1, 2).reshape(B, N, C)
         x = self.proj(x)
