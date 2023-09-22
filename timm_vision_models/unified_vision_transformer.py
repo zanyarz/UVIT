@@ -66,7 +66,7 @@ class Attention(nn.Module):
             dim,
             num_heads=8,
             qkv_bias=False,
-            qk_norm=False,
+            qkv_norm=False,
             attn_drop=0.,
             proj_drop=0.,
             norm_layer=nn.LayerNorm,
@@ -78,17 +78,14 @@ class Attention(nn.Module):
         self.scale = self.head_dim ** -0.5
         self.fused_attn = use_fused_attn()
 
-        #self.qkv = nn.Linear(dim, dim * 3, bias=qkv_bias)
         self.qkv = nn.Linear(dim, dim, bias=qkv_bias)
-        #self.q_norm = norm_layer(self.head_dim) if qk_norm else nn.Identity()
-        #self.k_norm = norm_layer(self.head_dim) if qk_norm else nn.Identity()
-        self.qkv_norm = norm_layer(self.head_dim) if qk_norm else nn.Identity()
+        self.qkv_norm = norm_layer(self.head_dim) if qkv_norm else nn.Identity()
         self.attn_drop = nn.Dropout(attn_drop)
         self.proj = nn.Linear(dim, dim)
         self.proj_drop = nn.Dropout(proj_drop)
 
     def forward(self, x):
-        # OUR CODING BEGINS HERE ZZOHOURI AT UCCS
+        # OUR CODING FOR ATT CLASS BEGINS HERE ZZOHOURI AT UCCS
         #B, N, C = x.shape
         #qkv = self.qkv(x).reshape(B, N, 3, self.num_heads, self.head_dim).permute(2, 0, 3, 1, 4)
         #q, k, v = qkv.unbind(0)
@@ -131,7 +128,7 @@ class Block(nn.Module):
             num_heads,
             mlp_ratio=4.,
             qkv_bias=False,
-            qk_norm=False,
+            qkv_norm=False,
             proj_drop=0.,
             attn_drop=0.,
             init_values=None,
@@ -146,7 +143,7 @@ class Block(nn.Module):
             dim,
             num_heads=num_heads,
             qkv_bias=qkv_bias,
-            qk_norm=qk_norm,
+            qkv_norm=qkv_norm,
             attn_drop=attn_drop,
             proj_drop=proj_drop,
             norm_layer=norm_layer,
@@ -178,7 +175,7 @@ class ResPostBlock(nn.Module):
             num_heads,
             mlp_ratio=4.,
             qkv_bias=False,
-            qk_norm=False,
+            qkv_norm=False,
             proj_drop=0.,
             attn_drop=0.,
             init_values=None,
@@ -194,7 +191,7 @@ class ResPostBlock(nn.Module):
             dim,
             num_heads=num_heads,
             qkv_bias=qkv_bias,
-            qk_norm=qk_norm,
+            qkv_norm=qkv_norm,
             attn_drop=attn_drop,
             proj_drop=proj_drop,
             norm_layer=norm_layer,
@@ -238,7 +235,7 @@ class ParallelScalingBlock(nn.Module):
             num_heads,
             mlp_ratio=4.,
             qkv_bias=False,
-            qk_norm=False,
+            qkv_norm=False,
             proj_drop=0.,
             attn_drop=0.,
             init_values=None,
@@ -266,8 +263,7 @@ class ParallelScalingBlock(nn.Module):
             self.register_buffer('qkv_bias', torch.zeros(3 * dim), persistent=False)
             self.mlp_bias = nn.Parameter(torch.zeros(mlp_hidden_dim))
 
-        self.q_norm = norm_layer(self.head_dim) if qk_norm else nn.Identity()
-        self.k_norm = norm_layer(self.head_dim) if qk_norm else nn.Identity()
+        self.qkv_norm = norm_layer(self.head_dim) if qkv_norm else nn.Identity()
         self.attn_drop = nn.Dropout(attn_drop)
         self.attn_out_proj = nn.Linear(dim, dim)
 
@@ -332,7 +328,7 @@ class ParallelThingsBlock(nn.Module):
             num_parallel=2,
             mlp_ratio=4.,
             qkv_bias=False,
-            qk_norm=False,
+            qkv_norm=False,
             init_values=None,
             proj_drop=0.,
             attn_drop=0.,
@@ -352,7 +348,7 @@ class ParallelThingsBlock(nn.Module):
                     dim,
                     num_heads=num_heads,
                     qkv_bias=qkv_bias,
-                    qk_norm=qk_norm,
+                    qkv_norm=qkv_norm,
                     attn_drop=attn_drop,
                     proj_drop=proj_drop,
                     norm_layer=norm_layer,
@@ -409,7 +405,7 @@ class VisionTransformer(nn.Module):
             num_heads: int = 12,
             mlp_ratio: float = 4.,
             qkv_bias: bool = True,
-            qk_norm: bool = False,
+            qkv_norm: bool = False,
             init_values: Optional[float] = None,
             class_token: bool = True,
             no_embed_class: bool = False,
@@ -496,7 +492,7 @@ class VisionTransformer(nn.Module):
                 num_heads=num_heads,
                 mlp_ratio=mlp_ratio,
                 qkv_bias=qkv_bias,
-                qk_norm=qk_norm,
+                qkv_norm=qkv_norm,
                 init_values=init_values,
                 proj_drop=proj_drop_rate,
                 attn_drop=attn_drop_rate,
@@ -1957,7 +1953,7 @@ def vit_base_patch16_xp_224(pretrained=False, **kwargs) -> VisionTransformer:
     """
     model_args = dict(
         patch_size=16, embed_dim=768, depth=12, num_heads=12, pre_norm=True, no_embed_class=True,
-        norm_layer=RmsNorm, block_fn=ParallelScalingBlock, qkv_bias=False, qk_norm=True,
+        norm_layer=RmsNorm, block_fn=ParallelScalingBlock, qkv_bias=False, qkv_norm=True,
     )
     model = _create_vision_transformer(
         'vit_base_patch16_xp_224', pretrained=pretrained, **dict(model_args, **kwargs))
@@ -1970,7 +1966,7 @@ def vit_large_patch14_xp_224(pretrained=False, **kwargs) -> VisionTransformer:
     """
     model_args = dict(
         patch_size=14, embed_dim=1024, depth=24, num_heads=16, pre_norm=True, no_embed_class=True,
-        norm_layer=RmsNorm, block_fn=ParallelScalingBlock, qkv_bias=False, qk_norm=True,
+        norm_layer=RmsNorm, block_fn=ParallelScalingBlock, qkv_bias=False, qkv_norm=True,
     )
     model = _create_vision_transformer(
         'vit_large_patch14_xp_224', pretrained=pretrained, **dict(model_args, **kwargs))
@@ -1983,7 +1979,7 @@ def vit_huge_patch14_xp_224(pretrained=False, **kwargs) -> VisionTransformer:
     """
     model_args = dict(
         patch_size=14, embed_dim=1280, depth=32, num_heads=16, pre_norm=True, no_embed_class=True,
-        norm_layer=RmsNorm, block_fn=ParallelScalingBlock, qkv_bias=False, qk_norm=True,
+        norm_layer=RmsNorm, block_fn=ParallelScalingBlock, qkv_bias=False, qkv_norm=True,
     )
     model = _create_vision_transformer(
         'vit_huge_patch14_xp_224', pretrained=pretrained, **dict(model_args, **kwargs))
