@@ -1,5 +1,11 @@
 """ Vision Transformer (ViT) in PyTorch
 
+A PYTORCH CODE FOR MODIFYING THE  VISION TRANSFORMER FOR UNIFIED CORE ATTENTION BY DR. ZANYAR ZOHOURIANSHAHZADI
+Ph.D. Postdoc at UCCS under supervision of Dr. Terrance Edward Boult.
+UNIFIED ATTENTION IS AN UPGRADED VERSION OF ORIGINAL SELF ATTENTION IN TRANSFORMER
+AVAILABLE IN THE UNIFIED TRANSFORMER PAPER.
+
+PREVIOUS COMMENTS:
 A PyTorch implement of Vision Transformers as described in:
 
 'An Image Is Worth 16 x 16 Words: Transformers for Image Recognition at Scale'
@@ -44,13 +50,11 @@ from ._manipulate import named_apply, checkpoint_seq, adapt_input_conv
 from ._registry import generate_default_cfgs, register_model, register_model_deprecations
 
 __all__ = ['VisionTransformer']  # model_registry will add each entrypoint fn to this
-
-
 _logger = logging.getLogger(__name__)
 
 # Dr.AI: the following code is for unified core attention and the following modifications are made by
 # Dr. Zanyar Zohourianshahzadi Ph.D. Postdoc at UCCS under supervision of Dr. Terrance Edward Boult.
-
+# this code is a modificcation of the original att class by timm where we use our unification tecchnique to form qkv.
 def unified_core_attention(query, dropout=None):
     "Compute 'Scaled Dot Product Attention"
     d_k = query.size(-1)
@@ -60,8 +64,9 @@ def unified_core_attention(query, dropout=None):
         p_attn = dropout(p_attn)
     return torch.matmul(p_attn, query)
 
-
-class Attention(nn.Module):
+# Class Attention in the original code is replaced by unified attention by:
+# Dr. Zanyar Zohourianshahzadi Ph.D. Postdoc at UCCS under supervision of Dr. Terrance Edward Boult.
+class Unified_Attention(nn.Module):
     fused_attn: Final[bool]
 
     def __init__(
@@ -257,7 +262,7 @@ class ParallelScalingBlock(nn.Module):
         in_proj_out_dim = mlp_hidden_dim + dim
 
         self.in_norm = norm_layer(dim)
-        self.in_proj = nn.Linear(dim, in_proj_out_dim, bias=qkv_bias)
+        self.proj = nn.Linear(dim, in_proj_out_dim, bias=qkv_bias)
         self.in_split = [mlp_hidden_dim] + [dim]
         if qkv_bias:
             self.register_buffer('qkv_bias', None)
@@ -272,7 +277,6 @@ class ParallelScalingBlock(nn.Module):
 
         self.mlp_drop = nn.Dropout(proj_drop)
         self.mlp_act = act_layer()
-        self.mlp_out_proj = nn.Linear(mlp_hidden_dim, dim)
 
         self.ls = LayerScale(dim, init_values=init_values) if init_values is not None else nn.Identity()
         self.drop_path = DropPath(drop_path) if drop_path > 0. else nn.Identity()
@@ -285,9 +289,9 @@ class ParallelScalingBlock(nn.Module):
         if self.mlp_bias is not None:
             # Concat constant zero-bias for qkv w/ trainable mlp_bias.
             # Appears faster than adding to x_mlp separately
-            y = F.linear(y, self.in_proj.weight, torch.cat((self.qkv_bias, self.mlp_bias)))
+            y = F.linear(y, self.proj.weight, torch.cat((self.qkv_bias, self.mlp_bias)))
         else:
-            y = self.in_proj(y)
+            y = self.proj(y)
         x_mlp, qkv = torch.split(y, self.in_split, dim=-1)
 
         # Dot product attention w/ qk norm
@@ -309,7 +313,8 @@ class ParallelScalingBlock(nn.Module):
         # MLP activation, dropout, fc2
         x_mlp = self.mlp_act(x_mlp)
         x_mlp = self.mlp_drop(x_mlp)
-        x_mlp = self.mlp_out_proj(x_mlp)
+        x_mlp = self.proj(x_mlp)
+        x_mlp,_ = torch.split(x_mlp, self.in_split, dim=-1)
 
         # Add residual w/ drop path & layer scale applied
         y = self.drop_path(self.ls(x_attn + x_mlp))
