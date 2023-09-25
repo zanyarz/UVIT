@@ -263,7 +263,7 @@ class ParallelScalingBlock(nn.Module):
             self.register_buffer('qkv_bias', None)
             self.register_parameter('mlp_bias', None)
         else:
-            self.register_buffer('qkv_bias', torch.zeros(3 * dim), persistent=False)
+            self.register_buffer('qkv_bias', torch.zeros(dim), persistent=False)
             self.mlp_bias = nn.Parameter(torch.zeros(mlp_hidden_dim))
 
         self.qkv_norm = norm_layer(self.head_dim) if qkv_norm else nn.Identity()
@@ -295,7 +295,6 @@ class ParallelScalingBlock(nn.Module):
         #k = self.k_norm(k.view(B, N, self.num_heads, self.head_dim)).transpose(1, 2)
         qkv = self.qkv_norm(qkv.view(B, N, self.num_heads, self.head_dim)).transpose(1, 2)
         
-        qkv_ = qkv.view(B, N, self.num_heads, self.head_dim).transpose(1, 2)
         if self.fused_attn:
             x_attn = unified_core_attention(qkv, self.attn_drop)
         else:
@@ -303,7 +302,7 @@ class ParallelScalingBlock(nn.Module):
             attn = qkv @ qkv.transpose(-2, -1)
             attn = attn.softmax(dim=-1)
             attn = self.attn_drop(attn)
-            x_attn = attn @ qkv_
+            x_attn = attn @ qkv.view(B, N, self.num_heads, self.head_dim).transpose(1, 2)
         x_attn = x_attn.transpose(1, 2).reshape(B, N, C)
         x_attn = self.attn_out_proj(x_attn)
 
