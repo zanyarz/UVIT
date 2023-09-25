@@ -147,7 +147,7 @@ class Block(nn.Module):
     ):
         super().__init__()
         self.norm1 = norm_layer(dim)
-        self.attn = Attention(
+        self.attn = Unified_Attention(
             dim,
             num_heads=num_heads,
             qkv_bias=qkv_bias,
@@ -195,7 +195,7 @@ class ResPostBlock(nn.Module):
         super().__init__()
         self.init_values = init_values
 
-        self.attn = Attention(
+        self.attn = Unified_Attention(
             dim,
             num_heads=num_heads,
             qkv_bias=qkv_bias,
@@ -350,7 +350,7 @@ class ParallelThingsBlock(nn.Module):
         for _ in range(num_parallel):
             self.attns.append(nn.Sequential(OrderedDict([
                 ('norm', norm_layer(dim)),
-                ('attn', Attention(
+                ('attn', Unified_Attention(
                     dim,
                     num_heads=num_heads,
                     qkv_bias=qkv_bias,
