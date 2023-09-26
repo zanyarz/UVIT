@@ -5,7 +5,7 @@ Ph.D. Postdoc at UCCS under supervision of Dr. Terrance Edward Boult.
 UNIFIED ATTENTION IS AN UPGRADED VERSION OF ORIGINAL SELF ATTENTION IN TRANSFORMER
 AVAILABLE IN THE UNIFIED TRANSFORMER PAPER.
 
-PREVIOUS COMMENTS:
+PREVIOUS COMMENTS FROM TIMM AUTHORS ARE KEPT HERE FOR REFERENCE.:
 A PyTorch implement of Vision Transformers as described in:
 
 'An Image Is Worth 16 x 16 Words: Transformers for Image Recognition at Scale'
@@ -127,7 +127,8 @@ class LayerScale(nn.Module):
     def forward(self, x):
         return x.mul_(self.gamma) if self.inplace else x * self.gamma
 
-
+# the block class has been modified for use of unified attention by:
+# Dr. Zanyar Zohourianshahzadi Ph.D. Postdoc at UCCS under supervision of Dr. Terrance Edward Boult.
 class Block(nn.Module):
 
     def __init__(
@@ -174,7 +175,8 @@ class Block(nn.Module):
         x = x + self.drop_path2(self.ls2(self.mlp(self.norm2(x))))
         return x
 
-
+# Respostblock is modifed accordingly for use for unified attention by
+# Dr. Zanyar Zohourianshahzadi Ph.D. Postdoc at UCCS under supervision of Dr. Terrance Edward Boult.
 class ResPostBlock(nn.Module):
 
     def __init__(
@@ -229,7 +231,8 @@ class ResPostBlock(nn.Module):
         x = x + self.drop_path2(self.norm2(self.mlp(x)))
         return x
 
-
+# Parallel Scaling Blcok is modifed for suport of unified attention by:
+# Dr. Zanyar Zohourianshahzadi Ph.D. Postdoc at UCCS under supervision of Dr. Terrance Edward Boult.
 class ParallelScalingBlock(nn.Module):
     """ Parallel ViT block (MLP & Attention in parallel)
     Based on:
