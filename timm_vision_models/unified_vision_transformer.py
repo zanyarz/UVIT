@@ -93,14 +93,8 @@ class Unified_Attention(nn.Module):
         self.proj_drop = nn.Dropout(proj_drop)
 
     def forward(self, x):
-        # OUR CODING FOR ATT CLASS BEGINS HERE ZZOHOURI AT UCCS
-        #B, N, C = x.shape
-        #qkv = self.qkv(x).reshape(B, N, 3, self.num_heads, self.head_dim).permute(2, 0, 3, 1, 4)
-        #q, k, v = qkv.unbind(0)
         B, N, _ = x.shape
         qkv = self.qkv(x).reshape(B, N, self.num_heads, self.head_dim).permute(0, 2, 1, 3)
-        
-        #q, k = self.q_norm(q), self.k_norm(k)
         qkv = self.qkv_norm(qkv)
 
         if self.fused_attn:
