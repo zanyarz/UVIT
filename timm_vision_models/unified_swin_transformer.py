@@ -1,4 +1,11 @@
-""" Swin Transformer
+""" 
+Unified Swin Transformer:
+A PYTORCH IMPLEMENTATION OF UNIFIED SWIN TRANSFORMER:
+THIS CODE IS A PART OF THE TIMM CODE BASE THAT WAS MODIFED FOR UNIFICATION PROCESS FOR USE OF
+UNIFIED ATTENTION MECHANISM INVENTED AND INTRODUCCED BY DR ZANYAR ZOHOURIANSHAHZADI PH.D.
+
+THE COMMENTS BELLOW ARE FROM THE AUTHORS OF TIMM VISION MODELS AND KEPT HERE FOR REFERENCE:
+--------------------------------------------------------------------------------------------
 A PyTorch impl of : `Swin Transformer: Hierarchical Vision Transformer using Shifted Windows`
     - https://arxiv.org/pdf/2103.14030
 
@@ -8,12 +15,19 @@ S3 (AutoFormerV2, https://arxiv.org/abs/2111.14725) Swin weights from
     - https://github.com/microsoft/Cream/tree/main/AutoFormerV2
 
 Modifications and additions for timm hacked together by / Copyright 2021, Ross Wightman
+--------------------------------------------------------------------------------------------
+END OF REFERENCE COMMENTS FROM THE AUTHORS OF TIMM VISION MODELS
 """
 # --------------------------------------------------------
-# Swin Transformer
-# Copyright (c) 2021 Microsoft
-# Licensed under The MIT License [see LICENSE for details]
-# Written by Ze Liu
+# Unified Swin Transformer
+# Copyright (c) 2023 Zanyar Zohourianshahzadi
+# Licensed under The NC-BY-CC-4.0 License [see LICENSE for details]
+# Original code Written by Ze Liu
+# code modified to support the unified attention mechanism by Zanyar Zohourianshahzadi Ph.D.
+# Shahin Borzouei Ph.D. faught with the metastatic breast cancer for two years and 7 months and passed away on 2023-09-13,
+# two weeks ago at the time of coding unified swin transformer and other unified vision models.
+# She was not only the best mother I could have ever asked for, but also my best friend and my hero. This code is dedicated to her.
+# Let this change the world for the better and a tomorrow without cancer for everyone.
 # --------------------------------------------------------
 import logging
 import math
@@ -21,10 +35,10 @@ from typing import Callable, List, Optional, Tuple, Union
 
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 
 from timm.data import IMAGENET_DEFAULT_MEAN, IMAGENET_DEFAULT_STD
-from timm.layers import PatchEmbed, Mlp, DropPath, ClassifierHead, to_2tuple, to_ntuple, trunc_normal_, \
-    _assert, use_fused_attn
+from timm.layers import PatchEmbed, Mlp, DropPath, ClassifierHead, to_2tuple, to_ntuple, trunc_normal_, _assert, use_fused_attn
 from ._builder import build_model_with_cfg
 from ._features_fx import register_notrace_function
 from ._manipulate import checkpoint_seq, named_apply
@@ -37,7 +51,7 @@ _logger = logging.getLogger(__name__)
 
 _int_or_tuple_2_t = Union[int, Tuple[int, int]]
 
-
+# The window partition is kept identical to the original code from timm vision models
 def window_partition(x, window_size: int):
     """
     Args:
@@ -52,7 +66,7 @@ def window_partition(x, window_size: int):
     windows = x.permute(0, 1, 3, 2, 4, 5).contiguous().view(-1, window_size, window_size, C)
     return windows
 
-
+# Thee window reverse function is kept identical to the original code from timm vision models
 @register_notrace_function  # reason: int argument is a Proxy
 def window_reverse(windows, window_size: int, H: int, W: int):
     """
@@ -70,7 +84,7 @@ def window_reverse(windows, window_size: int, H: int, W: int):
     x = x.permute(0, 1, 3, 2, 4, 5).contiguous().view(-1, H, W, C)
     return x
 
-
+# get relative position is kept identical to the original code from timm vision models
 def get_relative_position_index(win_h: int, win_w: int):
     # get pair-wise relative position index for each token inside the window
     coords = torch.stack(torch.meshgrid([torch.arange(win_h), torch.arange(win_w)]))  # 2, Wh, Ww
@@ -82,9 +96,24 @@ def get_relative_position_index(win_h: int, win_w: int):
     relative_coords[:, :, 0] *= 2 * win_w - 1
     return relative_coords.sum(-1)  # Wh*Ww, Wh*Ww
 
+# CODE FOR THE UNIFIED CORE ATTENTION MECHANISM IS INVENTED AND ADDED BY ZANYAR ZOHOURIANSHAHZADI PH.D.
+# Sofmax(CC^T/sqrt(C)) * C is the UNIFIED MAGIC CASTED BY ZANYAR ZOHOURIANSHAHZADI PH.D. TO UNIFY THE ATTENTION MECHANISM
+def unified_core_attention(qkv, mask=None, dropout=None):
+    "Compute 'Scaled Dot Product Attention'"
+    d_k = qkv.size(-1)
+    scores = torch.matmul(qkv, qkv.transpose(-2, -1)) / math.sqrt(d_k)
+    if mask is not None:
+        scores = scores.masked_fill(mask == 0, -1e9)
+    p_attn = F.softmax(scores, dim = -1)
+    if dropout is not None:
+        p_attn = dropout(p_attn)
+    return torch.matmul(p_attn, qkv)
 
-class WindowAttention(nn.Module):
-    """ Window based multi-head self attention (W-MSA) module with relative position bias.
+# The class window attention is a subset of the original class window attention from timm vision models
+#Class unified window attention is a subset fo the original class window attention from timm vision models
+#We modify this class to support the unified attention mechanism
+class Unified_WindowAttention(nn.Module):
+    """ Window based multi-head unified core attention module with relative position bias.
     It supports shifted and non-shifted windows.
     """
     fused_attn: torch.jit.Final[bool]
@@ -116,7 +145,6 @@ class WindowAttention(nn.Module):
         self.window_area = win_h * win_w
         self.num_heads = num_heads
         head_dim = head_dim or dim // num_heads
-        attn_dim = head_dim * num_heads
         self.scale = head_dim ** -0.5
         self.fused_attn = use_fused_attn(experimental=True)  # NOTE not tested for prime-time yet
 
@@ -126,10 +154,8 @@ class WindowAttention(nn.Module):
         # get pair-wise relative position index for each token inside the window
         self.register_buffer("relative_position_index", get_relative_position_index(win_h, win_w))
 
-        self.qkv = nn.Linear(dim, attn_dim * 3, bias=qkv_bias)
+        self.qkv = nn.Linear(dim, dim, bias=qkv_bias)
         self.attn_drop = nn.Dropout(attn_drop)
-        self.proj = nn.Linear(attn_dim, dim)
-        self.proj_drop = nn.Dropout(proj_drop)
 
         trunc_normal_(self.relative_position_bias_table, std=.02)
         self.softmax = nn.Softmax(dim=-1)
@@ -146,9 +172,8 @@ class WindowAttention(nn.Module):
             x: input features with shape of (num_windows*B, N, C)
             mask: (0/-inf) mask with shape of (num_windows, Wh*Ww, Wh*Ww) or None
         """
-        B_, N, C = x.shape
-        qkv = self.qkv(x).reshape(B_, N, 3, self.num_heads, -1).permute(2, 0, 3, 1, 4)
-        q, k, v = qkv.unbind(0)
+        B_,N,_ = x.shape
+        qkv = self.qkv(x).reshape(B_, N, self.num_heads, -1).permute(2, 0, 3, 1, 4)
 
         if self.fused_attn:
             attn_mask = self._get_rel_pos_bias()
@@ -156,14 +181,11 @@ class WindowAttention(nn.Module):
                 num_win = mask.shape[0]
                 mask = mask.view(1, num_win, 1, N, N).expand(B_ // num_win, -1, self.num_heads, -1, -1)
                 attn_mask = attn_mask + mask.reshape(-1, self.num_heads, N, N)
-            x = torch.nn.functional.scaled_dot_product_attention(
-                q, k, v,
-                attn_mask=attn_mask,
-                dropout_p=self.attn_drop.p,
-            )
-        else:
-            q = q * self.scale
-            attn = q @ k.transpose(-2, -1)
+            # UNIFIED MAGIC INSERTED HERE
+            x = unified_core_attention(qkv, attn_mask, self.attn_drop)
+        else: # UNIFIED MAGIC INSERTED HERE
+            qkv = qkv * self.scale
+            attn = qkv @ qkv.transpose(-2, -1)
             attn = attn + self._get_rel_pos_bias()
             if mask is not None:
                 num_win = mask.shape[0]
@@ -171,14 +193,14 @@ class WindowAttention(nn.Module):
                 attn = attn.view(-1, self.num_heads, N, N)
             attn = self.softmax(attn)
             attn = self.attn_drop(attn)
-            x = attn @ v
+            x = attn @ qkv
 
         x = x.transpose(1, 2).reshape(B_, N, -1)
-        x = self.proj(x)
-        x = self.proj_drop(x)
+        x = self.qkv(x) # UNIFIED MAGIC INSERTED HERE
+        x = self.attn_drop(x) # UNIFIED MAGIC INSERTED HERE
         return x
 
-
+# SWIN TRANSFORMER BLOCK IS IDENTICAL TO THE ONE USED IN SWIN TRANSFORMER CODE FROM TIMM VISION MODELS
 class SwinTransformerBlock(nn.Module):
     """ Swin Transformer Block.
     """
@@ -228,7 +250,7 @@ class SwinTransformerBlock(nn.Module):
         assert 0 <= self.shift_size < self.window_size, "shift_size must in 0-window_size"
 
         self.norm1 = norm_layer(dim)
-        self.attn = WindowAttention(
+        self.attn = Unified_WindowAttention(
             dim,
             num_heads=num_heads,
             head_dim=head_dim,
@@ -288,7 +310,7 @@ class SwinTransformerBlock(nn.Module):
         x_windows = window_partition(shifted_x, self.window_size)  # num_win*B, window_size, window_size, C
         x_windows = x_windows.view(-1, self.window_size * self.window_size, C)  # num_win*B, window_size*window_size, C
 
-        # W-MSA/SW-MSA
+        # UNIFIED MAGIC INSERTED HERE
         attn_windows = self.attn(x_windows, mask=self.attn_mask)  # num_win*B, window_size*window_size, C
 
         # merge windows
@@ -309,7 +331,7 @@ class SwinTransformerBlock(nn.Module):
         x = x.reshape(B, H, W, C)
         return x
 
-
+# patch merging is kept identical to the original code from timm vision models
 class PatchMerging(nn.Module):
     """ Patch Merging Layer.
     """
@@ -341,7 +363,7 @@ class PatchMerging(nn.Module):
         x = self.reduction(x)
         return x
 
-
+# swin transformer stage module is kept identical to the one used in swin transformer code from timm vision models
 class SwinTransformerStage(nn.Module):
     """ A basic Swin Transformer layer for one stage.
     """
@@ -425,10 +447,15 @@ class SwinTransformerStage(nn.Module):
         return x
 
 
-class SwinTransformer(nn.Module):
+class Unified_SwinTransformer(nn.Module):
     """ Swin Transformer
 
-    A PyTorch impl of : `Swin Transformer: Hierarchical Vision Transformer using Shifted Windows`  -
+    A PyTorch impl of : 
+    UNIFIED SWIN TRANSFORMER:
+    BY DR ZANYAR ZOHOURIANSHAHZADI PH.D.
+    THIS CODE IS A PART OF THE TIMM CODE BASE THAT WAS MODIFED FOR UNIFICATION PROCESS FOR USE OF UNIFIED CORE ATTENTION.
+    Reference model for ATT UNIFICATION:
+    `Swin Transformer: Hierarchical Vision Transformer using Shifted Windows`  -
           https://arxiv.org/pdf/2103.14030
     """
 
@@ -616,11 +643,10 @@ def _create_swin_transformer(variant, pretrained=False, **kwargs):
     out_indices = kwargs.pop('out_indices', default_out_indices)
 
     model = build_model_with_cfg(
-        SwinTransformer, variant, pretrained,
+        Unified_SwinTransformer, variant, pretrained,
         pretrained_filter_fn=checkpoint_filter_fn,
         feature_cfg=dict(flatten_sequential=True, out_indices=out_indices),
         **kwargs)
-
     return model
 
 
@@ -711,7 +737,7 @@ default_cfgs = generate_default_cfgs({
 
 
 @register_model
-def swin_tiny_patch4_window7_224(pretrained=False, **kwargs) -> SwinTransformer:
+def swin_tiny_patch4_window7_224(pretrained=False, **kwargs) -> Unified_SwinTransformer:
     """ Swin-T @ 224x224, trained ImageNet-1k
     """
     model_args = dict(patch_size=4, window_size=7, embed_dim=96, depths=(2, 2, 6, 2), num_heads=(3, 6, 12, 24))
@@ -720,7 +746,7 @@ def swin_tiny_patch4_window7_224(pretrained=False, **kwargs) -> SwinTransformer:
 
 
 @register_model
-def swin_small_patch4_window7_224(pretrained=False, **kwargs) -> SwinTransformer:
+def swin_small_patch4_window7_224(pretrained=False, **kwargs) -> Unified_SwinTransformer:
     """ Swin-S @ 224x224
     """
     model_args = dict(patch_size=4, window_size=7, embed_dim=96, depths=(2, 2, 18, 2), num_heads=(3, 6, 12, 24))
@@ -729,7 +755,7 @@ def swin_small_patch4_window7_224(pretrained=False, **kwargs) -> SwinTransformer
 
 
 @register_model
-def swin_base_patch4_window7_224(pretrained=False, **kwargs) -> SwinTransformer:
+def swin_base_patch4_window7_224(pretrained=False, **kwargs) -> Unified_SwinTransformer:
     """ Swin-B @ 224x224
     """
     model_args = dict(patch_size=4, window_size=7, embed_dim=128, depths=(2, 2, 18, 2), num_heads=(4, 8, 16, 32))
@@ -738,7 +764,7 @@ def swin_base_patch4_window7_224(pretrained=False, **kwargs) -> SwinTransformer:
 
 
 @register_model
-def swin_base_patch4_window12_384(pretrained=False, **kwargs) -> SwinTransformer:
+def swin_base_patch4_window12_384(pretrained=False, **kwargs) -> Unified_SwinTransformer:
     """ Swin-B @ 384x384
     """
     model_args = dict(patch_size=4, window_size=12, embed_dim=128, depths=(2, 2, 18, 2), num_heads=(4, 8, 16, 32))
@@ -747,7 +773,7 @@ def swin_base_patch4_window12_384(pretrained=False, **kwargs) -> SwinTransformer
 
 
 @register_model
-def swin_large_patch4_window7_224(pretrained=False, **kwargs) -> SwinTransformer:
+def swin_large_patch4_window7_224(pretrained=False, **kwargs) -> Unified_SwinTransformer:
     """ Swin-L @ 224x224
     """
     model_args = dict(patch_size=4, window_size=7, embed_dim=192, depths=(2, 2, 18, 2), num_heads=(6, 12, 24, 48))
@@ -756,7 +782,7 @@ def swin_large_patch4_window7_224(pretrained=False, **kwargs) -> SwinTransformer
 
 
 @register_model
-def swin_large_patch4_window12_384(pretrained=False, **kwargs) -> SwinTransformer:
+def swin_large_patch4_window12_384(pretrained=False, **kwargs) -> Unified_SwinTransformer:
     """ Swin-L @ 384x384
     """
     model_args = dict(patch_size=4, window_size=12, embed_dim=192, depths=(2, 2, 18, 2), num_heads=(6, 12, 24, 48))
@@ -765,7 +791,7 @@ def swin_large_patch4_window12_384(pretrained=False, **kwargs) -> SwinTransforme
 
 
 @register_model
-def swin_s3_tiny_224(pretrained=False, **kwargs) -> SwinTransformer:
+def swin_s3_tiny_224(pretrained=False, **kwargs) -> Unified_SwinTransformer:
     """ Swin-S3-T @ 224x224, https://arxiv.org/abs/2111.14725
     """
     model_args = dict(
@@ -774,7 +800,7 @@ def swin_s3_tiny_224(pretrained=False, **kwargs) -> SwinTransformer:
 
 
 @register_model
-def swin_s3_small_224(pretrained=False, **kwargs) -> SwinTransformer:
+def swin_s3_small_224(pretrained=False, **kwargs) -> Unified_SwinTransformer:
     """ Swin-S3-S @ 224x224, https://arxiv.org/abs/2111.14725
     """
     model_args = dict(
@@ -783,7 +809,7 @@ def swin_s3_small_224(pretrained=False, **kwargs) -> SwinTransformer:
 
 
 @register_model
-def swin_s3_base_224(pretrained=False, **kwargs) -> SwinTransformer:
+def swin_s3_base_224(pretrained=False, **kwargs) -> Unified_SwinTransformer:
     """ Swin-S3-B @ 224x224, https://arxiv.org/abs/2111.14725
     """
     model_args = dict(
