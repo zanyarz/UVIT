@@ -1,5 +1,10 @@
-""" Vision Transformer (ViT) in PyTorch
+""" Unified Vision Transformer (ViT) SAM in PyTorch
+THIS CODE IS A MODIFIED VERSION OF THE ORIGINAL CODE THAT WAS PUBLISHED IN TIMM VISION MODELS REPOSITORY
+IN THIS CODE WE MODIFY THE VISION TRANSFORMER SAM TO SUPPORT THE USE OF UNIFIED CORE ATTENTION
+WHICH WAS INVENTED AND INTRODUCED BY ZANYAR ZOHOURIANSHAHZDI PH.D.
+THE UNIFIED VISION TRANSFORMER SAM IS PART OF THE UNIFIED TIMM VISION MODELS MODIFIED BY DR ZANYAR ZOHOURIANSHAHZADI PH.D.
 
+THE ORIGINAL COMMENTS BELLOW HAVE BEEN KEPT FOR REFERENCE:
 A PyTorch implement of Vision Transformers as described in:
 
 'Exploring Plain Vision Transformer Backbones for Object Detection'
@@ -26,14 +31,13 @@ from ._manipulate import checkpoint_seq
 from ._registry import generate_default_cfgs, register_model
 
 # model_registry will add each entrypoint fn to this
-__all__ = ['VisionTransformerSAM']
+__all__ = ['Unified_VisionTransformerSAM']
 
 
 _logger = logging.getLogger(__name__)
+ 
 
-
-class Attention(nn.Module):
-
+class Unified_Attention(nn.Module):
     def __init__(
             self,
             dim,
@@ -53,45 +57,42 @@ class Attention(nn.Module):
         self.head_dim = dim // num_heads
         self.scale = self.head_dim ** -0.5
 
-        self.qkv = nn.Linear(dim, dim * 3, bias=qkv_bias)
-        self.q_norm = norm_layer(self.head_dim) if qk_norm else nn.Identity()
-        self.k_norm = norm_layer(self.head_dim) if qk_norm else nn.Identity()
+        self.qkv = nn.Linear(dim, dim, bias=qkv_bias)
+        # UNIFIED MAGIC DOES NOT REQUIRE SEPARATE NORMALIZATION FOR Q AND K
+        # INSTEAD WE USE THE UNIFIED NORMALIZATION FOR QKV
+        self.qkv_norm = norm_layer(self.head_dim) if qk_norm else nn.Identity()
         self.attn_drop = nn.Dropout(attn_drop)
-        self.proj = nn.Linear(dim, dim)
-        self.proj_drop = nn.Dropout(proj_drop)
+        # no out proj layer is needed for unified attenntion mechanism
+        #self.proj = nn.Linear(dim, dim)
+        #self.proj_drop = nn.Dropout(proj_drop)
         self.use_rel_pos = use_rel_pos
         if self.use_rel_pos:
             assert (
                 input_size is not None
             ), "Input size must be provided if using relative positional encoding."
             # initialize relative positional embeddings
-            self.rel_pos_h = nn.Parameter(torch.zeros(
-                2 * input_size[0] - 1, self.head_dim))
-            self.rel_pos_w = nn.Parameter(torch.zeros(
-                2 * input_size[1] - 1, self.head_dim))
+            self.rel_pos_h = nn.Parameter(torch.zeros(2 * input_size[0] - 1, self.head_dim))
+            self.rel_pos_w = nn.Parameter(torch.zeros(2 * input_size[1] - 1, self.head_dim))
 
     def forward(self, x):
         B, H, W, _ = x.shape
-        qkv = self.qkv(x).reshape(
-            B, H * W, 3, self.num_heads, -1).permute(2, 0, 3, 1, 4)
-        # qkv with shape (3, B, nHead, H * W, C)
-        q, k, v = qkv.reshape(3, B * self.num_heads, H * W, -1).unbind(0)
-        # q, k, v with shape (B * nHead, H * W, C)
-        q, k = self.q_norm(q), self.k_norm(k)
-        q = q * self.scale
-        attn = q @ k.transpose(-2, -1)
+        qkv = self.qkv(x).reshape(B, H * W, self.num_heads, -1).permute(2, 0, 3, 1, 4)
+        qkv = qkv.reshape(B * self.num_heads, H * W, -1)
+        qkv = self.qkv_norm(qkv)
+        qkv = self.qkv_norm(qkv)
+        qkv = qkv * self.scale
+        attn = qkv @ qkv.transpose(-2, -1)
 
         if self.use_rel_pos:
-            attn = add_decomposed_rel_pos(attn, q, self.rel_pos_h, self.rel_pos_w, (H, W), (H, W))
+            attn = add_decomposed_rel_pos(attn, qkv, self.rel_pos_h, self.rel_pos_w, (H, W), (H, W))
 
         attn = attn.softmax(dim=-1)
         attn = self.attn_drop(attn)
-        x = (attn @ v).view(B, self.num_heads, H, W, -1).permute(0, 2, 3, 1, 4).reshape(B, H, W, -1)
-        x = self.proj(x)
-
+        x = (attn @ qkv).view(B, self.num_heads, H, W, -1).permute(0, 2, 3, 1, 4).reshape(B, H, W, -1)
+        x = self.qkv(x)
         return x
 
-
+# layer scale class is identical to its form in the original code from timm vision models.
 class LayerScale(nn.Module):
     def __init__(self, dim, init_values=1e-5, inplace=False):
         super().__init__()
@@ -101,9 +102,8 @@ class LayerScale(nn.Module):
     def forward(self, x):
         return x.mul_(self.gamma) if self.inplace else x * self.gamma
 
-
+# class block is identical to the original form it was presented in timm vision models.
 class Block(nn.Module):
-
     def __init__(
             self,
             dim,
@@ -125,7 +125,7 @@ class Block(nn.Module):
         super().__init__()
         self.window_size = window_size
         self.norm1 = norm_layer(dim)
-        self.attn = Attention(
+        self.attn = Unified_Attention(
             dim,
             num_heads=num_heads,
             qkv_bias=qkv_bias,
@@ -167,7 +167,7 @@ class Block(nn.Module):
 
         return x
 
-
+# WINDOW PARTITION FUNCTION IS KEPT IDENTICAL TO THE ORIGINAL FORM IN TIMM VISION MODELS.
 def window_partition(x: torch.Tensor, window_size: int) -> Tuple[torch.Tensor, Tuple[int, int]]:
     """
     Partition into non-overlapping windows with padding if needed.
@@ -191,7 +191,7 @@ def window_partition(x: torch.Tensor, window_size: int) -> Tuple[torch.Tensor, T
     windows = x.permute(0, 1, 3, 2, 4, 5).contiguous().view(-1, window_size, window_size, C)
     return windows, (Hp, Wp)
 
-
+# WINDOW UNPARTITION IS KEPT IDENTICAL TO THE ORIGINAL FORM IN TIMM VISION MODELS.
 def window_unpartition(
     windows: torch.Tensor, window_size: int, pad_hw: Tuple[int, int], hw: Tuple[int, int]
 ) -> torch.Tensor:
@@ -216,7 +216,7 @@ def window_unpartition(
         x = x[:, :H, :W, :].contiguous()
     return x
 
-
+# GET REL POS IS IDENTICAL TO THE ORIGINAL FORM IN TIMM VISION MODELS.
 def get_rel_pos(q_size: int, k_size: int, rel_pos: torch.Tensor) -> torch.Tensor:
     """
     Get relative positional embeddings according to the relative positions of
@@ -282,10 +282,7 @@ def add_decomposed_rel_pos(
     rel_h = torch.einsum("bhwc,hkc->bhwk", r_q, Rh)
     rel_w = torch.einsum("bhwc,wkc->bhwk", r_q, Rw)
 
-    attn = (
-        attn.view(B, q_h, q_w, k_h, k_w) +
-        rel_h[:, :, :, :, None] + rel_w[:, :, :, None, :]
-    ).view(B, q_h * q_w, k_h * k_w)
+    attn = (attn.view(B, q_h, q_w, k_h, k_w) + rel_h[:, :, :, :, None] + rel_w[:, :, :, None, :]).view(B, q_h * q_w, k_h * k_w)
 
     return attn
 
@@ -531,7 +528,6 @@ def _cfg(url='', **kwargs):
 
 
 default_cfgs = generate_default_cfgs({
-
     # Segment-Anyhing Model (SAM) pretrained - https://github.com/facebookresearch/segment-anything (no classifier head, for fine-tune/features only)
     'samvit_base_patch16.sa1b': _cfg(
         url='https://dl.fbaipublicfiles.com/segment_anything/sam_vit_b_01ec64.pth',

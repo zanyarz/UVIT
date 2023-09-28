@@ -45,7 +45,7 @@ from ._manipulate import checkpoint_seq, named_apply
 from ._registry import generate_default_cfgs, register_model, register_model_deprecations
 from .vision_transformer import get_init_weights_vit
 
-__all__ = ['SwinTransformer']  # model_registry will add each entrypoint fn to this
+__all__ = ['Unified_SwinTransformer']  # model_registry will add each entrypoint fn to this
 
 _logger = logging.getLogger(__name__)
 

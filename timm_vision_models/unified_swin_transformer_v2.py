@@ -1,5 +1,11 @@
-""" Swin Transformer V2
-A PyTorch impl of : `Swin Transformer V2: Scaling Up Capacity and Resolution`
+""" Unified Swin Transformer V2:
+A PyTorch impl of :
+THIS IS THE CODE FOR UNIFIED SWIN TRANSFORMER V2 BY DR ZANYAR ZOHOURIANSHAHZADI PH.D.
+IN THIS CODE WE USE THE UNIFIED CORE ATTENTION INVENTED AND INTRODUCED BY DR ZANYAR ZOHOURIANSHAHZADI PH.D.
+THIS CODE IS THE MODIFIED VERSION OF THE ORIGINAL CODE OF SWIN TRANSFORMER V2 BY MICROSOFT RESEARCH TEAM.
+
+ORIGNIAL REFERENCE COMMENT:
+`Swin Transformer V2: Scaling Up Capacity and Resolution`
     - https://arxiv.org/abs/2111.09883
 
 Code/weights from https://github.com/microsoft/Swin-Transformer, original copyright/license info below
@@ -26,11 +32,11 @@ from ._builder import build_model_with_cfg
 from ._features_fx import register_notrace_function
 from ._registry import generate_default_cfgs, register_model, register_model_deprecations
 
-__all__ = ['SwinTransformerV2']  # model_registry will add each entrypoint fn to this
+__all__ = ['Unified_SwinTransformerV2']  # model_registry will add each entrypoint fn to this
 
 _int_or_tuple_2_t = Union[int, Tuple[int, int]]
 
-
+# Window partition function is kept identical to he original Swin Transformer V2 code from timm vision models.
 def window_partition(x, window_size: Tuple[int, int]):
     """
     Args:
@@ -45,7 +51,7 @@ def window_partition(x, window_size: Tuple[int, int]):
     windows = x.permute(0, 1, 3, 2, 4, 5).contiguous().view(-1, window_size[0], window_size[1], C)
     return windows
 
-
+# Window reverse is lept identical to the original Swin Transformer V2 code from timm vision models.
 @register_notrace_function  # reason: int argument is a Proxy
 def window_reverse(windows, window_size: Tuple[int, int], img_size: Tuple[int, int]):
     """
@@ -63,8 +69,9 @@ def window_reverse(windows, window_size: Tuple[int, int], img_size: Tuple[int, i
     x = x.permute(0, 1, 3, 2, 4, 5).contiguous().view(-1, H, W, C)
     return x
 
-
-class WindowAttention(nn.Module):
+# unified window attention is not the same as the one in unified swin transformer v1.
+# this might need more work for unification process, the hacks and placements of unified magics are mentioned along the way.
+class Unified_WindowAttention(nn.Module):
     r""" Window based multi-head self attention (W-MSA) module with relative position bias.
     It supports both of shifted and non-shifted window.
 
@@ -134,7 +141,9 @@ class WindowAttention(nn.Module):
         relative_position_index = relative_coords.sum(-1)  # Wh*Ww, Wh*Ww
         self.register_buffer("relative_position_index", relative_position_index, persistent=False)
 
-        self.qkv = nn.Linear(dim, dim * 3, bias=False)
+        #self.qkv = nn.Linear(dim, dim * 3, bias=False)
+        # unified magic requires dim of multiplied by 1 instead multiplied by 3.
+        self.qkv = nn.Linear(dim, dim, bias=False)
         if qkv_bias:
             self.q_bias = nn.Parameter(torch.zeros(dim))
             self.register_buffer('k_bias', torch.zeros(dim), persistent=False)
@@ -144,8 +153,10 @@ class WindowAttention(nn.Module):
             self.k_bias = None
             self.v_bias = None
         self.attn_drop = nn.Dropout(attn_drop)
-        self.proj = nn.Linear(dim, dim)
-        self.proj_drop = nn.Dropout(proj_drop)
+        #self.proj = nn.Linear(dim, dim)
+        # unified magic does not require a separate output proj layer.
+        # and the same layer can be used for both in and out projs. same applies for proj drop.
+        #self.proj_drop = nn.Dropout(proj_drop)
         self.softmax = nn.Softmax(dim=-1)
 
     def forward(self, x, mask: Optional[torch.Tensor] = None):
@@ -159,11 +170,11 @@ class WindowAttention(nn.Module):
         if self.q_bias is not None:
             qkv_bias = torch.cat((self.q_bias, self.k_bias, self.v_bias))
         qkv = F.linear(input=x, weight=self.qkv.weight, bias=qkv_bias)
-        qkv = qkv.reshape(B_, N, 3, self.num_heads, -1).permute(2, 0, 3, 1, 4)
-        q, k, v = qkv.unbind(0)
+        qkv = qkv.reshape(B_, N, self.num_heads, -1).permute(2, 0, 3, 1, 4)
+        #q, k, v = qkv.unbind(0)
 
-        # cosine attention
-        attn = (F.normalize(q, dim=-1) @ F.normalize(k, dim=-1).transpose(-2, -1))
+        # unified cosine attention: introduced while hacking for unification by DR ZANYAR ZOHOURIANSHAHZADI PH.D.
+        attn = (F.normalize(qkv, dim=-1) @ F.normalize(qkv, dim=-1).transpose(-2, -1))
         logit_scale = torch.clamp(self.logit_scale, max=math.log(1. / 0.01)).exp()
         attn = attn * logit_scale
 
@@ -184,7 +195,7 @@ class WindowAttention(nn.Module):
 
         attn = self.attn_drop(attn)
 
-        x = (attn @ v).transpose(1, 2).reshape(B_, N, C)
+        x = (attn @ qkv).transpose(1, 2).reshape(B_, N, C)
         x = self.proj(x)
         x = self.proj_drop(x)
         return x
@@ -236,7 +247,7 @@ class SwinTransformerV2Block(nn.Module):
         self.window_area = self.window_size[0] * self.window_size[1]
         self.mlp_ratio = mlp_ratio
 
-        self.attn = WindowAttention(
+        self.attn = Unified_WindowAttention(
             dim,
             window_size=to_2tuple(self.window_size),
             num_heads=num_heads,
@@ -442,7 +453,7 @@ class SwinTransformerV2Stage(nn.Module):
             nn.init.constant_(blk.norm2.weight, 0)
 
 
-class SwinTransformerV2(nn.Module):
+class Unified_SwinTransformerV2(nn.Module):
     """ Swin Transformer V2
 
     A PyTorch impl of : `Swin Transformer V2: Scaling Up Capacity and Resolution`
@@ -634,7 +645,7 @@ def _create_swin_transformer_v2(variant, pretrained=False, **kwargs):
     out_indices = kwargs.pop('out_indices', default_out_indices)
 
     model = build_model_with_cfg(
-        SwinTransformerV2, variant, pretrained,
+        Unified_SwinTransformerV2, variant, pretrained,
         pretrained_filter_fn=checkpoint_filter_fn,
         feature_cfg=dict(flatten_sequential=True, out_indices=out_indices),
         **kwargs)
@@ -711,7 +722,7 @@ default_cfgs = generate_default_cfgs({
 
 
 @register_model
-def swinv2_tiny_window16_256(pretrained=False, **kwargs) -> SwinTransformerV2:
+def swinv2_tiny_window16_256(pretrained=False, **kwargs) -> Unified_SwinTransformerV2:
     """
     """
     model_args = dict(window_size=16, embed_dim=96, depths=(2, 2, 6, 2), num_heads=(3, 6, 12, 24))
@@ -720,7 +731,7 @@ def swinv2_tiny_window16_256(pretrained=False, **kwargs) -> SwinTransformerV2:
 
 
 @register_model
-def swinv2_tiny_window8_256(pretrained=False, **kwargs) -> SwinTransformerV2:
+def swinv2_tiny_window8_256(pretrained=False, **kwargs) -> Unified_SwinTransformerV2:
     """
     """
     model_args = dict(window_size=8, embed_dim=96, depths=(2, 2, 6, 2), num_heads=(3, 6, 12, 24))
@@ -729,7 +740,7 @@ def swinv2_tiny_window8_256(pretrained=False, **kwargs) -> SwinTransformerV2:
 
 
 @register_model
-def swinv2_small_window16_256(pretrained=False, **kwargs) -> SwinTransformerV2:
+def swinv2_small_window16_256(pretrained=False, **kwargs) -> Unified_SwinTransformerV2:
     """
     """
     model_args = dict(window_size=16, embed_dim=96, depths=(2, 2, 18, 2), num_heads=(3, 6, 12, 24))
@@ -738,7 +749,7 @@ def swinv2_small_window16_256(pretrained=False, **kwargs) -> SwinTransformerV2:
 
 
 @register_model
-def swinv2_small_window8_256(pretrained=False, **kwargs) -> SwinTransformerV2:
+def swinv2_small_window8_256(pretrained=False, **kwargs) -> Unified_SwinTransformerV2:
     """
     """
     model_args = dict(window_size=8, embed_dim=96, depths=(2, 2, 18, 2), num_heads=(3, 6, 12, 24))
@@ -747,7 +758,7 @@ def swinv2_small_window8_256(pretrained=False, **kwargs) -> SwinTransformerV2:
 
 
 @register_model
-def swinv2_base_window16_256(pretrained=False, **kwargs) -> SwinTransformerV2:
+def swinv2_base_window16_256(pretrained=False, **kwargs) -> Unified_SwinTransformerV2:
     """
     """
     model_args = dict(window_size=16, embed_dim=128, depths=(2, 2, 18, 2), num_heads=(4, 8, 16, 32))
@@ -756,7 +767,7 @@ def swinv2_base_window16_256(pretrained=False, **kwargs) -> SwinTransformerV2:
 
 
 @register_model
-def swinv2_base_window8_256(pretrained=False, **kwargs) -> SwinTransformerV2:
+def swinv2_base_window8_256(pretrained=False, **kwargs) -> Unified_SwinTransformerV2:
     """
     """
     model_args = dict(window_size=8, embed_dim=128, depths=(2, 2, 18, 2), num_heads=(4, 8, 16, 32))
@@ -765,7 +776,7 @@ def swinv2_base_window8_256(pretrained=False, **kwargs) -> SwinTransformerV2:
 
 
 @register_model
-def swinv2_base_window12_192(pretrained=False, **kwargs) -> SwinTransformerV2:
+def swinv2_base_window12_192(pretrained=False, **kwargs) -> Unified_SwinTransformerV2:
     """
     """
     model_args = dict(window_size=12, embed_dim=128, depths=(2, 2, 18, 2), num_heads=(4, 8, 16, 32))
@@ -774,7 +785,7 @@ def swinv2_base_window12_192(pretrained=False, **kwargs) -> SwinTransformerV2:
 
 
 @register_model
-def swinv2_base_window12to16_192to256(pretrained=False, **kwargs) -> SwinTransformerV2:
+def swinv2_base_window12to16_192to256(pretrained=False, **kwargs) -> Unified_SwinTransformerV2:
     """
     """
     model_args = dict(
@@ -785,7 +796,7 @@ def swinv2_base_window12to16_192to256(pretrained=False, **kwargs) -> SwinTransfo
 
 
 @register_model
-def swinv2_base_window12to24_192to384(pretrained=False, **kwargs) -> SwinTransformerV2:
+def swinv2_base_window12to24_192to384(pretrained=False, **kwargs) -> Unified_SwinTransformerV2:
     """
     """
     model_args = dict(
@@ -796,7 +807,7 @@ def swinv2_base_window12to24_192to384(pretrained=False, **kwargs) -> SwinTransfo
 
 
 @register_model
-def swinv2_large_window12_192(pretrained=False, **kwargs) -> SwinTransformerV2:
+def swinv2_large_window12_192(pretrained=False, **kwargs) -> Unified_SwinTransformerV2:
     """
     """
     model_args = dict(window_size=12, embed_dim=192, depths=(2, 2, 18, 2), num_heads=(6, 12, 24, 48))
@@ -805,7 +816,7 @@ def swinv2_large_window12_192(pretrained=False, **kwargs) -> SwinTransformerV2:
 
 
 @register_model
-def swinv2_large_window12to16_192to256(pretrained=False, **kwargs) -> SwinTransformerV2:
+def swinv2_large_window12to16_192to256(pretrained=False, **kwargs) -> Unified_SwinTransformerV2:
     """
     """
     model_args = dict(
@@ -816,7 +827,7 @@ def swinv2_large_window12to16_192to256(pretrained=False, **kwargs) -> SwinTransf
 
 
 @register_model
-def swinv2_large_window12to24_192to384(pretrained=False, **kwargs) -> SwinTransformerV2:
+def swinv2_large_window12to24_192to384(pretrained=False, **kwargs) -> Unified_SwinTransformerV2:
     """
     """
     model_args = dict(
