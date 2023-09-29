@@ -5,6 +5,16 @@ Ph.D. Postdoc at UCCS under supervision of Dr. Terrance Edward Boult.
 UNIFIED ATTENTION IS AN UPGRADED VERSION OF ORIGINAL SELF ATTENTION IN TRANSFORMER
 AVAILABLE IN THE UNIFIED TRANSFORMER PAPER.
 
+Unified Vision Transformer (ViT) in PyTorch:
+# Copyright (c) 2023 Zanyar Zohourianshahzadi and Terrance Edward Boult.
+# Licensed under The NC-BY-CC-4.0 License [see LICENSE for details]
+# Original code Written by Ze Liu
+# code modified to support the unified attention mechanism by Zanyar Zohourianshahzadi Ph.D.
+# Shahin Borzouei Ph.D. faught with the metastatic breast cancer for two years and 7 months and passed away on 2023-09-13,
+# two weeks ago at the time of coding unified swin transformer and other unified vision models.
+# She was not only the best mother I could have ever asked for, but also my best friend and my hero. This code is dedicated to her.
+# Let this change the world for the better and a tomorrow without cancer for everyone.
+
 PREVIOUS COMMENTS FROM TIMM AUTHORS ARE KEPT HERE FOR REFERENCE.:
 A PyTorch implement of Vision Transformers as described in:
 

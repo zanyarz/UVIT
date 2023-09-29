@@ -4,6 +4,16 @@ IN THIS CODE WE MODIFY THE VISION TRANSFORMER SAM TO SUPPORT THE USE OF UNIFIED 
 WHICH WAS INVENTED AND INTRODUCED BY ZANYAR ZOHOURIANSHAHZDI PH.D.
 THE UNIFIED VISION TRANSFORMER SAM IS PART OF THE UNIFIED TIMM VISION MODELS MODIFIED BY DR ZANYAR ZOHOURIANSHAHZADI PH.D. UNDER THE SUPERVISION OF DR TERRANCE EDWARD BOULT PH.D.
 
+Unified Vision Transformer SAM:
+# Copyright (c) 2023 Zanyar Zohourianshahzadi and Terrance Edward Boult.
+# Licensed under The NC-BY-CC-4.0 License [see LICENSE for details]
+# Original code Written by Ze Liu
+# code modified to support the unified attention mechanism by Zanyar Zohourianshahzadi Ph.D.
+# Shahin Borzouei Ph.D. faught with the metastatic breast cancer for two years and 7 months and passed away on 2023-09-13,
+# two weeks ago at the time of coding unified swin transformer and other unified vision models.
+# She was not only the best mother I could have ever asked for, but also my best friend and my hero. This code is dedicated to her.
+# Let this change the world for the better and a tomorrow without cancer for everyone.
+
 THE ORIGINAL COMMENTS BELLOW HAVE BEEN KEPT FOR REFERENCE:
 A PyTorch implement of Vision Transformers as described in:
 

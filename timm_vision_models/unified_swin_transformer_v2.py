@@ -12,8 +12,8 @@ Code/weights from https://github.com/microsoft/Swin-Transformer, original copyri
 Modifications and additions for timm hacked together by / Copyright 2022, Ross Wightman
 """
 # --------------------------------------------------------
-# Swin Transformer V2
-# Copyright (c) 2023 Zanyar Zohourianshahzadi
+# Unified Swin Transformer V2
+# Copyright (c) 2023 Zanyar Zohourianshahzadi and Terrance Edward Boult.
 # Licensed under The NC-BY-CC-4.0 License [see LICENSE for details]
 # Original code Written by Ze Liu
 # code modified to support the unified attention mechanism by Zanyar Zohourianshahzadi Ph.D.

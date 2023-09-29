@@ -8,7 +8,8 @@ THIS CODE IS NOW A PART OF UNIFIED ATTENTION REPO BY DR.ZZ.
 NOTE: IN PARTICULAR, THIS CODE MODULE IS MOSTLY IDENTICAL TO THE ORIGINAL CODE FROM TIMM VISION MODELS HOWEVER, WE MODIFY IT
 TO USE THE UNIFIED VISION TRANSFORMER.
 
-# Copyright (c) 2023 Zanyar Zohourianshahzadi
+# Unified Vision Transformer Hyrid
+# Copyright (c) 2023 Zanyar Zohourianshahzadi and Terrance Edward Boult.
 # Licensed under The NC-BY-CC-4.0 License [see LICENSE for details]
 # Original code Written by Ze Liu
 # code modified to support the unified attention mechanism by Zanyar Zohourianshahzadi Ph.D.
