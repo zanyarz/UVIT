@@ -20,7 +20,7 @@ END OF REFERENCE COMMENTS FROM THE AUTHORS OF TIMM VISION MODELS
 """
 # --------------------------------------------------------
 # Unified Swin Transformer
-# Copyright (c) 2023 Zanyar Zohourianshahzadi
+# Copyright (c) 2023 Dr. Zanyar Zohourianshahzadi Ph.D. and Dr. Terrance Edward Boult.
 # Licensed under The NC-BY-CC-4.0 License [see LICENSE for details]
 # Original code Written by Ze Liu
 # code modified to support the unified attention mechanism by Zanyar Zohourianshahzadi Ph.D.
