@@ -1,5 +1,15 @@
-""" Hybrid Vision Transformer (ViT) in PyTorch
+""" Unified Hybrid Vision Transformer (ViT) in PyTorch
+A pytorch impl of: Unified Hybrid Vision Transformer for image classification at scale
 
+THIS CODE IS A MODIFIED VERSION OF THE ORIGINAL CODE FROM TIMM VISION MODELS. THE CODE WAS
+MODIFIED TO SUPPORT THE USE OF UNIFIED ATTENTION INTRODUCED AND INVENTED BY DR. ZANYAR ZOHOURIANSHAHZADI.
+THIS CODE IS NOW A PART OF UNIFIED ATTENTION REPO BY DR.ZZ. 
+
+NOTE: IN PARTICULAR, THIS CODE MODULE IS MOSTLY IDENTICAL TO THE ORIGINAL CODE FROM TIMM VISION MODELS HOWEVER, WE MODIFY IT
+TO USE THE UNIFIED VISION TRANSFORMER.
+
+THE BELLOW COMMENTS ARE KETP AS REFERENCE FROM TIMM VISION MODELS AUTHORS:
+------------------------------------------------------------------------------------------------------------------------
 A PyTorch implement of the Hybrid Vision Transformers as described in:
 
 'An Image Is Worth 16 x 16 Words: Transformers for Image Recognition at Scale'
@@ -12,6 +22,8 @@ NOTE These hybrid model definitions depend on code in vision_transformer.py.
 They were moved here to keep file sizes sane.
 
 Hacked together by / Copyright 2020, Ross Wightman
+------------------------------------------------------------------------------------------------------------------------
+END OF REREFECE COMMENTS FROM TIMM VISION MODELS AUTHORS.
 """
 from functools import partial
 from typing import List, Tuple
@@ -24,7 +36,7 @@ from timm.layers import StdConv2dSame, StdConv2d, to_2tuple
 from ._registry import generate_default_cfgs, register_model, register_model_deprecations
 from .resnet import resnet26d, resnet50d
 from .resnetv2 import ResNetV2, create_resnetv2_stem
-from .vision_transformer import _create_vision_transformer, VisionTransformer
+from .unified_vision_transformer import _create_vision_transformer, Unified_VisionTransformer
 
 
 class HybridEmbed(nn.Module):
@@ -211,7 +223,7 @@ default_cfgs = generate_default_cfgs({
 
 
 @register_model
-def vit_tiny_r_s16_p8_224(pretrained=False, **kwargs) -> VisionTransformer:
+def vit_tiny_r_s16_p8_224(pretrained=False, **kwargs) -> Unified_VisionTransformer:
     """ R+ViT-Ti/S16 w/ 8x8 patch hybrid @ 224 x 224.
     """
     backbone = _resnetv2(layers=(), **kwargs)
@@ -222,7 +234,7 @@ def vit_tiny_r_s16_p8_224(pretrained=False, **kwargs) -> VisionTransformer:
 
 
 @register_model
-def vit_tiny_r_s16_p8_384(pretrained=False, **kwargs) -> VisionTransformer:
+def vit_tiny_r_s16_p8_384(pretrained=False, **kwargs) -> Unified_VisionTransformer:
     """ R+ViT-Ti/S16 w/ 8x8 patch hybrid @ 384 x 384.
     """
     backbone = _resnetv2(layers=(), **kwargs)
@@ -233,7 +245,7 @@ def vit_tiny_r_s16_p8_384(pretrained=False, **kwargs) -> VisionTransformer:
 
 
 @register_model
-def vit_small_r26_s32_224(pretrained=False, **kwargs) -> VisionTransformer:
+def vit_small_r26_s32_224(pretrained=False, **kwargs) -> Unified_VisionTransformer:
     """ R26+ViT-S/S32 hybrid.
     """
     backbone = _resnetv2((2, 2, 2, 2), **kwargs)
@@ -244,7 +256,7 @@ def vit_small_r26_s32_224(pretrained=False, **kwargs) -> VisionTransformer:
 
 
 @register_model
-def vit_small_r26_s32_384(pretrained=False, **kwargs) -> VisionTransformer:
+def vit_small_r26_s32_384(pretrained=False, **kwargs) -> Unified_VisionTransformer:
     """ R26+ViT-S/S32 hybrid.
     """
     backbone = _resnetv2((2, 2, 2, 2), **kwargs)
@@ -255,7 +267,7 @@ def vit_small_r26_s32_384(pretrained=False, **kwargs) -> VisionTransformer:
 
 
 @register_model
-def vit_base_r26_s32_224(pretrained=False, **kwargs) -> VisionTransformer:
+def vit_base_r26_s32_224(pretrained=False, **kwargs) -> Unified_VisionTransformer:
     """ R26+ViT-B/S32 hybrid.
     """
     backbone = _resnetv2((2, 2, 2, 2), **kwargs)
@@ -266,7 +278,7 @@ def vit_base_r26_s32_224(pretrained=False, **kwargs) -> VisionTransformer:
 
 
 @register_model
-def vit_base_r50_s16_224(pretrained=False, **kwargs) -> VisionTransformer:
+def vit_base_r50_s16_224(pretrained=False, **kwargs) -> Unified_VisionTransformer:
     """ R50+ViT-B/S16 hybrid from original paper (https://arxiv.org/abs/2010.11929).
     """
     backbone = _resnetv2((3, 4, 9), **kwargs)
@@ -277,7 +289,7 @@ def vit_base_r50_s16_224(pretrained=False, **kwargs) -> VisionTransformer:
 
 
 @register_model
-def vit_base_r50_s16_384(pretrained=False, **kwargs) -> VisionTransformer:
+def vit_base_r50_s16_384(pretrained=False, **kwargs) -> Unified_VisionTransformer:
     """ R50+ViT-B/16 hybrid from original paper (https://arxiv.org/abs/2010.11929).
     ImageNet-1k weights fine-tuned from in21k @ 384x384, source https://github.com/google-research/vision_transformer.
     """
@@ -289,7 +301,7 @@ def vit_base_r50_s16_384(pretrained=False, **kwargs) -> VisionTransformer:
 
 
 @register_model
-def vit_large_r50_s32_224(pretrained=False, **kwargs) -> VisionTransformer:
+def vit_large_r50_s32_224(pretrained=False, **kwargs) -> Unified_VisionTransformer:
     """ R50+ViT-L/S32 hybrid.
     """
     backbone = _resnetv2((3, 4, 6, 3), **kwargs)
@@ -300,7 +312,7 @@ def vit_large_r50_s32_224(pretrained=False, **kwargs) -> VisionTransformer:
 
 
 @register_model
-def vit_large_r50_s32_384(pretrained=False, **kwargs) -> VisionTransformer:
+def vit_large_r50_s32_384(pretrained=False, **kwargs) -> Unified_VisionTransformer:
     """ R50+ViT-L/S32 hybrid.
     """
     backbone = _resnetv2((3, 4, 6, 3), **kwargs)
@@ -311,7 +323,7 @@ def vit_large_r50_s32_384(pretrained=False, **kwargs) -> VisionTransformer:
 
 
 @register_model
-def vit_small_resnet26d_224(pretrained=False, **kwargs) -> VisionTransformer:
+def vit_small_resnet26d_224(pretrained=False, **kwargs) -> Unified_VisionTransformer:
     """ Custom ViT small hybrid w/ ResNet26D stride 32. No pretrained weights.
     """
     backbone = resnet26d(pretrained=pretrained, in_chans=kwargs.get('in_chans', 3), features_only=True, out_indices=[4])
@@ -322,7 +334,7 @@ def vit_small_resnet26d_224(pretrained=False, **kwargs) -> VisionTransformer:
 
 
 @register_model
-def vit_small_resnet50d_s16_224(pretrained=False, **kwargs) -> VisionTransformer:
+def vit_small_resnet50d_s16_224(pretrained=False, **kwargs) -> Unified_VisionTransformer:
     """ Custom ViT small hybrid w/ ResNet50D 3-stages, stride 16. No pretrained weights.
     """
     backbone = resnet50d(pretrained=pretrained, in_chans=kwargs.get('in_chans', 3), features_only=True, out_indices=[3])
@@ -333,7 +345,7 @@ def vit_small_resnet50d_s16_224(pretrained=False, **kwargs) -> VisionTransformer
 
 
 @register_model
-def vit_base_resnet26d_224(pretrained=False, **kwargs) -> VisionTransformer:
+def vit_base_resnet26d_224(pretrained=False, **kwargs) -> Unified_VisionTransformer:
     """ Custom ViT base hybrid w/ ResNet26D stride 32. No pretrained weights.
     """
     backbone = resnet26d(pretrained=pretrained, in_chans=kwargs.get('in_chans', 3), features_only=True, out_indices=[4])
@@ -344,7 +356,7 @@ def vit_base_resnet26d_224(pretrained=False, **kwargs) -> VisionTransformer:
 
 
 @register_model
-def vit_base_resnet50d_224(pretrained=False, **kwargs) -> VisionTransformer:
+def vit_base_resnet50d_224(pretrained=False, **kwargs) -> Unified_VisionTransformer:
     """ Custom ViT base hybrid w/ ResNet50D stride 32. No pretrained weights.
     """
     backbone = resnet50d(pretrained=pretrained, in_chans=kwargs.get('in_chans', 3), features_only=True, out_indices=[4])
