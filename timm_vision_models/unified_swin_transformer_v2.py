@@ -1,9 +1,8 @@
 """ Unified Swin Transformer V2:
 A PyTorch impl of :
 THIS IS THE CODE FOR UNIFIED SWIN TRANSFORMER V2 BY DR ZANYAR ZOHOURIANSHAHZADI PH.D.
-IN THIS CODE WE USE THE UNIFIED CORE ATTENTION INVENTED AND INTRODUCED BY DR ZANYAR ZOHOURIANSHAHZADI PH.D.
+IN THIS CODE WE USE THE UNIFIED CORE ATTENTION INVENTED AND INTRODUCED BY DR ZANYAR ZOHOURIANSHAHZADI PH.D. UNDER THE SUPERVISION OF DR TERRANCE EDWARD BOULT PH.D.
 THIS CODE IS THE MODIFIED VERSION OF THE ORIGINAL CODE OF SWIN TRANSFORMER V2 BY MICROSOFT RESEARCH TEAM.
-
 ORIGNIAL REFERENCE COMMENT:
 `Swin Transformer V2: Scaling Up Capacity and Resolution`
     - https://arxiv.org/abs/2111.09883
@@ -14,9 +13,14 @@ Modifications and additions for timm hacked together by / Copyright 2022, Ross W
 """
 # --------------------------------------------------------
 # Swin Transformer V2
-# Copyright (c) 2022 Microsoft
-# Licensed under The MIT License [see LICENSE for details]
-# Written by Ze Liu
+# Copyright (c) 2023 Zanyar Zohourianshahzadi
+# Licensed under The NC-BY-CC-4.0 License [see LICENSE for details]
+# Original code Written by Ze Liu
+# code modified to support the unified attention mechanism by Zanyar Zohourianshahzadi Ph.D.
+# Shahin Borzouei Ph.D. faught with the metastatic breast cancer for two years and 7 months and passed away on 2023-09-13,
+# two weeks ago at the time of coding unified swin transformer and other unified vision models.
+# She was not only the best mother I could have ever asked for, but also my best friend and my hero. This code is dedicated to her.
+# Let this change the world for the better and a tomorrow without cancer for everyone.
 # --------------------------------------------------------
 import math
 from typing import Callable, Optional, Tuple, Union
