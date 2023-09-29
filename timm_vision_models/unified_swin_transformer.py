@@ -43,7 +43,7 @@ from ._builder import build_model_with_cfg
 from ._features_fx import register_notrace_function
 from ._manipulate import checkpoint_seq, named_apply
 from ._registry import generate_default_cfgs, register_model, register_model_deprecations
-from .vision_transformer import get_init_weights_vit
+from .unified_vision_transformer import get_init_weights_vit
 
 __all__ = ['Unified_SwinTransformer']  # model_registry will add each entrypoint fn to this
 

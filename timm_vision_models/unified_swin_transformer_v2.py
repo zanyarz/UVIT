@@ -3,7 +3,8 @@ A PyTorch impl of :
 THIS IS THE CODE FOR UNIFIED SWIN TRANSFORMER V2 BY DR ZANYAR ZOHOURIANSHAHZADI PH.D.
 IN THIS CODE WE USE THE UNIFIED CORE ATTENTION INVENTED AND INTRODUCED BY DR ZANYAR ZOHOURIANSHAHZADI PH.D. UNDER THE SUPERVISION OF DR TERRANCE EDWARD BOULT PH.D.
 THIS CODE IS THE MODIFIED VERSION OF THE ORIGINAL CODE OF SWIN TRANSFORMER V2 BY MICROSOFT RESEARCH TEAM.
-ORIGNIAL REFERENCE COMMENT:
+
+ORIGNIAL REFERENCE COMMENT FROM MODIFIED CODE:
 `Swin Transformer V2: Scaling Up Capacity and Resolution`
     - https://arxiv.org/abs/2111.09883
 
@@ -149,13 +150,9 @@ class Unified_WindowAttention(nn.Module):
         # unified magic requires dim of multiplied by 1 instead multiplied by 3.
         self.qkv = nn.Linear(dim, dim, bias=False)
         if qkv_bias:
-            self.q_bias = nn.Parameter(torch.zeros(dim))
-            self.register_buffer('k_bias', torch.zeros(dim), persistent=False)
-            self.v_bias = nn.Parameter(torch.zeros(dim))
+            self.qkv_bias = nn.Parameter(torch.zeros(dim))
         else:
-            self.q_bias = None
-            self.k_bias = None
-            self.v_bias = None
+            self.qkv_bias = None
         self.attn_drop = nn.Dropout(attn_drop)
         #self.proj = nn.Linear(dim, dim)
         # unified magic does not require a separate output proj layer.
@@ -172,7 +169,7 @@ class Unified_WindowAttention(nn.Module):
         B_, N, C = x.shape
         qkv_bias = None
         if self.q_bias is not None:
-            qkv_bias = torch.cat((self.q_bias, self.k_bias, self.v_bias))
+            qkv_bias = self.qkv_bias
         qkv = F.linear(input=x, weight=self.qkv.weight, bias=qkv_bias)
         qkv = qkv.reshape(B_, N, self.num_heads, -1).permute(2, 0, 3, 1, 4)
         #q, k, v = qkv.unbind(0)
