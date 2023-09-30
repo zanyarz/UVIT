@@ -99,11 +99,9 @@ class Unified_Attention(nn.Module):
         self.qkv = nn.Linear(dim, dim, bias=qkv_bias)
         self.qkv_norm = norm_layer(self.head_dim) if qkv_norm else nn.Identity()
         self.attn_drop = nn.Dropout(attn_drop)
-        self.proj = nn.Linear(dim, dim)
-        self.proj_drop = nn.Dropout(proj_drop)
 
     def forward(self, x):
-        B, N, _ = x.shape
+        B, N, C = x.shape
         qkv = self.qkv(x).reshape(B, N, self.num_heads, self.head_dim).permute(0, 2, 1, 3)
         qkv = self.qkv_norm(qkv)
 
@@ -117,8 +115,8 @@ class Unified_Attention(nn.Module):
             x = attn @ qkv
 
         x = x.transpose(1, 2).reshape(B, N, C)
-        x = self.proj(x)
-        x = self.proj_drop(x)
+        x = self.qkv(x)
+        x = self.attn_drop(x)
         return x
 
 

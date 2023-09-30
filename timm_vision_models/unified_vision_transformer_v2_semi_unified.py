@@ -98,8 +98,6 @@ class Unified_Attention(nn.Module):
         self.qkv = nn.Linear(dim, dim, bias=qkv_bias)
         self.qkv_norm = norm_layer(self.head_dim) if qkv_norm else nn.Identity()
         self.attn_drop = nn.Dropout(attn_drop)
-        self.proj = nn.Linear(dim, dim)
-        self.proj_drop = nn.Dropout(proj_drop)
 
     def forward(self, x):
         # OUR CODING FOR ATT CLASS BEGINS HERE ZZOHOURI AT UCCS
@@ -117,8 +115,8 @@ class Unified_Attention(nn.Module):
             x = attn @ qkv
 
         x = x.transpose(1, 2).reshape(B, N, C)
-        x = self.proj(x)
-        x = self.proj_drop(x)
+        x = self.qkv(x)
+        x = self.attn_drop(x)
         return x
 
 
@@ -304,8 +302,6 @@ class ParallelScalingBlock(nn.Module):
         x_mlp, qkv = torch.split(y, self.in_split, dim=-1)
 
         # Dot product attention w/ qk norm
-        #q = self.q_norm(q.view(B, N, self.num_heads, self.head_dim)).transpose(1, 2)
-        #k = self.k_norm(k.view(B, N, self.num_heads, self.head_dim)).transpose(1, 2)
         qkv = self.qkv_norm(qkv.view(B, N, self.num_heads, self.head_dim)).transpose(1, 2)
         
         if self.fused_attn:
