@@ -41,8 +41,27 @@ data_dir = '/imagenet/train'  # Path to the ImageNet training dataset
 
 # this function resembles the Square-Region Bottom-up Attention in Unified Transformer for image captioning
 def SRBU_resize(img):
-    max_size = max(img.size)
-    return transforms.functional.resize(img, (max_size, max_size))
+    width, height = img.size
+# get the x_min, y_min, x_max, y_max coordinates of the image
+    x_min, y_min, x_max, y_max = 0, 0, width, height
+    size = max(width, height)
+    x_center = (x_min + x_max) // 2
+    y_center = (y_min + y_max) // 2
+    x_min = x_center - size // 2
+    y_min = y_center - size // 2
+    x_max = x_center + size // 2
+    y_max = y_center + size // 2
+    if x_min < 0:
+        x_min = 0
+    if y_min < 0:
+        y_min = 0
+    if x_max > img.size[0]:
+        x_min = x_min - (x_max - img.size[0])
+        x_max = img.size[0]
+    if y_max > img.size[1]:
+        y_min = y_min - (y_max - img.size[1])
+        y_max = img.size[1]
+    return transforms.functional.crop(img, x_min, y_min, x_max, y_max)
 
 # transform for training vit on imagenet dataset
 def create_transforms():
@@ -50,6 +69,8 @@ def create_transforms():
         transforms.Lambda(SRBU_resize),
         transforms.Resize((224, 224)),
         transforms.RandomHorizontalFlip(),
+        transforms.ColorJitter(0.2, 0.2, 0.2, 0.2),
+        transforms.RandomRotation(10),
         transforms.ToTensor(),
         transforms.Normalize(
             mean=[0.485, 0.456, 0.406],  # Mean of ImageNet training set
