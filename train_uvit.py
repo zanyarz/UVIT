@@ -13,8 +13,6 @@ import torch.optim as optim
 from torch.nn.parallel import DistributedDataParallel as DDP
 
 from PIL import Image
-from timm import create_model
-from timm.data import resolve_data_config
 from timm.utils import AverageMeter, accuracy
 
 from tqdm import tqdm
@@ -23,7 +21,7 @@ import argparse
 import pandas as pd
 import numpy as np
 
-from utils_uvit import save_checkpoint, load_checkpoint, load_imagenet_data, set_optimizer, set_scheduler, set_loss, set_model
+from utils_uvit import save_checkpoint, load_checkpoint, load_imagenet_data, set_optimizer, set_scheduler, set_loss, set_model, display_models
 
 
 # Training loop
@@ -213,6 +211,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Train ViT and UViT and other Unified models.")
     parser.add_argument("--model_name", default="ViT-Base", type=str, help="The name of the model to train.")
     parser.add_argument("--resolution", default=224, type=int, help="224 or 384 for ViT models")
+    parser.add_argument("--dataset", default="ILSVRC2017", type=str)
     
     parser.add_argument("--learning_rate", default=0.0001, type=float)
     parser.add_argument("--lr_decay", default=0.1, type=float, help="The multiplier by which the learning rate is reduced")
@@ -233,9 +232,7 @@ if __name__ == "__main__":
     parser.add_argument("--port", default="8888", type=str)
     parser.add_argument("--continue_from_run", default=0, type=int, help="Continue from run number")
 
-    parser.add_argument("--dataset", default="ILSVRC2017", type=str)
     parser.add_argument("--checkpoint_path", default="", type=str)
-
     parser.add_argument("--train_dir", default="data/imagenet/train", type=str, help="The folder where the images data is stored.")
     parser.add_argument("--val_dir", default="data/imagenet/val", type=str, help="The folder where the images data is stored.")
     parser.add_argument("--test_dir", default="data/imagenet/test", type=str, help="The folder where the images data is stored.")
@@ -256,7 +253,16 @@ if __name__ == "__main__":
     os.environ["MASTER_ADDR"] = "localhost"
     os.environ["MASTER_PORT"] = args.port
     continue_from_run = 0
-    
+    print("------------------------------------------------------------------------------------------------------------------")
+    print("This code is for training Unified Vision Transformer (UViT) and other unified models as well as original models for fair comparison.")
+    print("Licensed under NC-BY-4.0. Copyright 2023. Zanyar Zohourianshahzadi and Terrance Edward Boult.")
+    # ask for yes or no to dispplay models
+    show = input("You can display the models by typing 'yes' or 'y' and press enter to continue.")
+    if show.lower() == "yes" or show.lower() == "y":
+        display_models()
+    show_args = input("You can display the arguments by typing 'yes' or 'y' and press enter to continue.")
+    if show_args.lower() == "yes" or show_args.lower() == "y":
+        print(args)
     if args.continue_from_run > 0:
         continue_from_run = args.continue_from_run-1
         args.checkpoint_path = os.path.join(args.checkpoint_path, f"run_{continue_from_run+1}")
