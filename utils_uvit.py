@@ -4,6 +4,7 @@ import torch.nn as nn
 import torch.optim as optim
 from torchvision.datasets import ImageFolder
 from torch.utils.data import DataLoader
+#import torch.nn.functional as F
 
 #HACK THE ORDER: make sure the copying hack command is run to copy unified modules to timm models
 import timm.models.vision_transformer as vit_models

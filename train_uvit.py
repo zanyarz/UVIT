@@ -2,23 +2,15 @@
 # the path to dataset is: /imagenet/train and /imagenet/val
 
 import torch
-import torchvision.transforms as transforms
-from torchvision.datasets import ImageFolder
-from torch.utils.data import DataLoader
-import torch.nn as nn
 import torch.distributed as dist
-import torch.nn.functional as F
 import torch.multiprocessing as mp
 import torch.optim as optim
 from torch.nn.parallel import DistributedDataParallel as DDP
 
-from PIL import Image
 from timm.utils import AverageMeter, accuracy
 
-from tqdm import tqdm
 import os
 import argparse
-import pandas as pd
 import numpy as np
 
 from utils_uvit import save_checkpoint, load_checkpoint, load_imagenet_data, set_optimizer, set_scheduler, set_loss, set_model, display_models
