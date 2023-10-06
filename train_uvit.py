@@ -123,10 +123,6 @@ def main(rank, args):
         ###########################################################################
         for epoch in range(load_epoch, args.num_epochs):
             dist.barrier()
-            train_loss_ep = []
-            train_acc_ep = []
-            val_loss_ep = []
-            val_acc_ep = []
             # print data_case in upper case
             print(f"Rank: {rank} | Epoch: {epoch}")
             print(f"Rank: {rank} | Learning Rate: {optimizer.param_groups[-1]['lr']:.6f}")
@@ -139,18 +135,14 @@ def main(rank, args):
             # validate model
             val_loss, val_acc = val_model(model, val_loader, criterion, epoch, device, args)
             dist.barrier()
-            print(f"Epoch: {epoch} | Train Loss: {train_loss:.4f} | Train Acc: {train_acc:.4f} | Val Loss: {val_loss:.4f} | Val Acc: {val_acc:.4f}")
+            print(f"Rank: {rank} | Epoch: {epoch} | Train Loss: {train_loss:.4f} | Train Acc: {train_acc:.4f} | Val Loss: {val_loss:.4f} | Val Acc: {val_acc:.4f}")
             print("------------------------------------------------------------------------------------------------------------------")
-            train_loss_ep.append(train_loss)
-            train_acc_ep.append(train_acc)
-            val_loss_ep.append(val_loss)
-            val_acc_ep.append(val_acc)
             #saving the training and validation loss and accuracy
-            if args.save_loss_acc:
-                np.save(f"{args.loss_acc_folder}/train_loss_epoch_{epoch}_rank_{rank}.npy", np.array(train_loss_ep))
-                np.save(f"{args.loss_acc_folder}/train_acc_epoch_{epoch}_rank_{rank}.npy", np.array(train_acc_ep))
-                np.save(f"{args.loss_acc_folder}/val_loss_epoch_{epoch}_rank_{rank}.npy", np.array(val_loss_ep))
-                np.save(f"{args.loss_acc_folder}/val_acc_epoch_{epoch}_rank_{rank}.npy", np.array(val_acc_ep))
+            if args.save_loss_acc and rank == 0:
+                np.save(f"{args.loss_acc_folder}/train_loss_epoch_{epoch}_rank_{rank}.npy", np.array(train_loss))
+                np.save(f"{args.loss_acc_folder}/train_acc_epoch_{epoch}_rank_{rank}.npy", np.array(train_acc))
+                np.save(f"{args.loss_acc_folder}/val_loss_epoch_{epoch}_rank_{rank}.npy", np.array(val_loss))
+                np.save(f"{args.loss_acc_folder}/val_acc_epoch_{epoch}_rank_{rank}.npy", np.array(val_acc))
             # update learning rate
             dist.barrier()
             scheduler.step()
@@ -166,25 +158,12 @@ def main(rank, args):
             #    prev_val_acc = val_acc
             #if val_loss < prev_val_loss:
             #    prev_val_loss = val_loss
-
-            epoch_train_loss_mean = np.mean(train_loss_ep)
-            epoch_train_acc_mean = np.mean(train_acc_ep)
-            epoch_val_loss_mean = np.mean(val_loss_ep)
-            epoch_val_acc_mean = np.mean(val_acc_ep)
-
-            epoch_val_loss_std = np.std(val_loss_ep)
-            epoch_val_acc_std = np.std(val_acc_ep)
-            epoch_train_loss_std = np.std(train_loss_ep)
-            epoch_train_acc_std = np.std(train_acc_ep)
-
-            print(f"Rank: {rank} | Epoch: {epoch} | Train Loss STDV: {epoch_train_loss_std:.4f} | Train Loss Mean: {epoch_train_loss_mean:.4f} | Train Acc STDV: {epoch_train_acc_std:.4f} | Train Acc Mean: {epoch_train_acc_mean:.4f}")
-            print(f"Rank: {rank} | Epoch: {epoch} | Val Loss STDV: {epoch_val_loss_std:.4f} | Val Loss Mean: {epoch_val_loss_mean:.4f} | Val Acc STDV: {epoch_val_acc_std:.4f} | Val Acc Mean: {epoch_val_acc_mean:.4f}")
-
+            
             #saving the best model 
             dist.barrier()
-            if float(f"{epoch_val_acc_mean:.4f}") > base_val_acc and rank==0:
+            if float(f"{val_acc:.4f}") > base_val_acc and rank==0:
                 print(f"Best Model Mean Val Accuracy: {base_val_acc:.4f}")
-                base_val_acc = float(f"{epoch_val_acc_mean:.4f}")
+                base_val_acc = float(f"{val_acc:.4f}")
                 print(f"New Best Model Mean Val Accuracy: {base_val_acc:.4f}")
 
                 save_checkpoint(model, optimizer, epoch, args.learning_rate, f"{args.checkpoint_path}/{args.model_name}.pth", base_val_acc)
