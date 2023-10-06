@@ -133,7 +133,7 @@ def set_scheduler(optimizer, args):
 
 def set_optimizer(model, args):
     if args.optimizer == "Adam":
-        optimizer = optim.Adam(model.parameters(), lr=args.learning_rate, weight_decay=args.weight_decay)
+        optimizer = optim.Adam(model.parameters(), lr=args.learning_rate, weight_decay=args.weight_decay, betas=(0.9, 0.999), eps=1e-08)
     elif args.optimizer == "SGD":
         optimizer = optim.SGD(model.parameters(), lr=args.learning_rate, momentum=args.momentum, weight_decay=args.weight_decay)
     elif args.optimizer == "RMSprop":
@@ -167,6 +167,7 @@ def load_imagenet_data(data_dir, batch_size, args):
 
 
 def display_models():
+    # checklist for to dos:
     input("Showing All ViT Variants Ready for Training. Press Enter to continue...")
     print("ViT-Tiny-16-224")
     print("ViT-Tiny-16-384")
@@ -178,6 +179,14 @@ def display_models():
     print("ViT-Large-16-384")
     print("ViT-Huge-16-224")
     print("ViT-Huge-16-384")
+
+    # show other models? press yes to continue
+    break_switch = input("Do you want to see other models? Press 'yes' or 'y' to continue...")
+    if break_switch.lower() == 'yes' or break_switch.lower() == 'y':
+        pass
+    else:
+        return
+    
     input("Showing All UViT Variants Ready for Training. Press Enter to continue...")
     print("UViT-Tiny-16-224")
     print("UViT-Tiny-16-384")
@@ -190,87 +199,705 @@ def display_models():
     print("UViT-Huge-16-224")
     print("UViT-Huge-16-384")
 
+    # show other models? press yes to continue
+    break_switch = input("Do you want to see other models? Press 'yes' or 'y' to continue...")
+    if break_switch.lower() == 'yes' or break_switch.lower() == 'y':
+        pass
+    else:
+        return
+
+    input("Showing All ViT-SAM Variants Ready for Training. Press Enter to continue...")
+    print("ViT-SAM-Base-16")
+    print("ViT-SAM-Large-16")
+    print("ViT-SAM-Huge-16")
+
+    # show other models? press yes to continue
+    break_switch = input("Do you want to see other models? Press 'yes' or 'y' to continue...")
+    if break_switch.lower() == 'yes' or break_switch.lower() == 'y':
+        pass
+    else:
+        return
+
+    input("Showing All UViT-SAM Variants Ready for Training. Press Enter to continue...")
+    print("UViT-SAM-Base-16")
+    print("UViT-SAM-Large-16")
+    print("UViT-SAM-Huge-16")
+
+    # show other models? press yes to continue
+    break_switch = input("Do you want to see other models? Press 'yes' or 'y' to continue...")
+    if break_switch.lower() == 'yes' or break_switch.lower() == 'y':
+        pass
+    else:
+        return
+    
+    input("Showing All ViT-Hybrid Variants Ready for Training. Press Enter to continue...")
+    print("ViT-Hybrid-Tiny-R26-S32-P8-224")
+    print("ViT-Hybrid-Tiny-R26-S16-P8-384")
+    print("ViT-Hybrid-Small-R26-S32-224")
+    print("ViT-Hybrid-Small-R26-S16-384")
+    print("ViT-Hybrid-Base-R26-S32-224")
+    print("ViT-Hybrid-Base-R50-S16-224")
+    print("ViT-Hybrid-Base-R50-S16-384")
+    print("ViT-Hybrid-Large-R50-S32-224")
+    print("ViT-Hybrid-Large-R50-S32-384")
+    print("ViT-Hybrid-Small-R26D-S32-224")
+    print("ViT-Hybrid-Small-R50D-S16-224")
+    print("ViT-Hybrid-Base-R26D-S32-224")
+    print("ViT-Hybrid-Base-R50D-S16-224")
+
+    # show other models? press yes to continue
+    break_switch = input("Do you want to see other models? Press 'yes' or 'y' to continue...")
+    if break_switch.lower() == 'yes' or break_switch.lower() == 'y':
+        pass
+    else:
+        return
+    
+    input("Showing All UViT-Hybrid Variants Ready for Training. Press Enter to continue...")
+    print("UViT-Hybrid-Tiny-R26-S32-P8-224")
+    print("UViT-Hybrid-Tiny-R26-S16-P8-384")
+    print("UViT-Hybrid-Small-R26-S32-224")
+    print("UViT-Hybrid-Small-R26-S16-384")
+    print("UViT-Hybrid-Base-R26-S32-224")
+    print("UViT-Hybrid-Base-R50-S16-224")
+    print("UViT-Hybrid-Base-R50-S16-384")
+    print("UViT-Hybrid-Large-R50-S32-224")
+    print("UViT-Hybrid-Large-R50-S32-384")
+    print("UViT-Hybrid-Small-R26D-S32-224")
+    print("UViT-Hybrid-Small-R50D-S16-224")
+    print("UViT-Hybrid-Base-R26D-S32-224")
+    print("UViT-Hybrid-Base-R50D-S16-224")
+
+    # show other models? press yes to continue
+    break_switch = input("Do you want to see other models? Press 'yes' or 'y' to continue...")
+    if break_switch.lower() == 'yes' or break_switch.lower() == 'y':
+        pass
+    else:
+        return
+    
+    input("Showing All Semi-Unified ViT Variants Ready for Training. Press Enter to continue...")
+    print("UViT-Tiny-16-224")
+    print("UViT-Tiny-16-384")
+    print("UViT-Small-16-224")
+    print("UViT-Small-16-384")
+    print("UViT-Base-16-224")
+    print("UViT-Base-16-384")
+    print("UViT-Large-16-224")
+    print("UViT-Large-16-384")
+    print("UViT-Huge-16-224")
+    print("UViT-Huge-16-384")
+
+    # show other models? press yes to continue
+    break_switch = input("Do you want to see other models? Press 'yes' or 'y' to continue...")
+    if break_switch.lower() == 'yes' or break_switch.lower() == 'y':
+        pass
+    else:
+        return
+    
+    # for all swin models
+    input("Showing All Swin Variants Ready for Training. Press Enter to continue...")
+    print("Swin-Tiny-224")
+    print("Swin-Small-224")
+    print("Swin-Base-224")
+    print("Swin-Base-384")
+    print("Swin-Large-224")
+    print("Swin-Large-384")
+
+    # show other models? press yes to continue
+    break_switch = input("Do you want to see other models? Press 'yes' or 'y' to continue...")
+    if break_switch.lower() == 'yes' or break_switch.lower() == 'y':
+        pass
+    else:
+        return
+    
+    # for all uswin models
+    input("Showing All USwin Variants Ready for Training. Press Enter to continue...")
+    print("USwin-Tiny-224")
+    print("USwin-Small-224")
+    print("USwin-Base-224")
+    print("USwin-Base-384")
+    print("USwin-Large-224")
+    print("USwin-Large-384")
+
+    # show other models? press yes to continue
+    break_switch = input("Do you want to see other models? Press 'yes' or 'y' to continue...")
+    if break_switch.lower() == 'yes' or break_switch.lower() == 'y':
+        pass
+    else:
+        return
+    
+    # for swin_v2_models
+    input("Showing All Swin-V2 Variants Ready for Training. Press Enter to continue...")
+    print("Swin-v2-Tiny-W16")
+    print("Swin-v2-Tiny-W8")
+    print("Swin-v2-Small-W16")
+    print("Swin-v2-Small-W8") 
+    print("Swin-v2-Base-W16")
+    print("Swin-v2-Base-W12")
+    print("Swin-v2-Base-W8")
+    print("Swin-v2-Base-W12to16")
+    print("Swin-v2-Base-W12to24")
+    print("Swin-v2-Large-W12")
+    print("Swin-v2-Large-W12to16")
+    print("Swin-v2-Large-W12to24")
+
+    # show other models? press yes to continue
+    break_switch = input("Do you want to see other models? Press 'yes' or 'y' to continue...")
+    if break_switch.lower() == 'yes' or break_switch.lower() == 'y':
+        pass
+    else:
+        return
+    
+    # for uswin-v2 models
+    input("Showing All USwin-V2 Variants Ready for Training. Press Enter to continue...")
+    print("USwin-v2-Tiny-W16")
+    print("USwin-v2-Tiny-W8")
+    print("USwin-v2-Small-W16")
+    print("USwin-v2-Small-W8") 
+    print("USwin-v2-Base-W16")
+    print("USwin-v2-Base-W12")
+    print("USwin-v2-Base-W8")
+    print("USwin-v2-Base-W12to16")
+    print("USwin-v2-Base-W12to24")
+    print("USwin-v2-Large-W12")
+    print("USwin-v2-Large-W12to16")
+    print("USwin-v2-Large-W12to24")
+
+    # show other models? press yes to continue
+    break_switch = input("Do you want to see other models? Press 'yes' or 'y' to continue...")
+    if break_switch.lower() == 'yes' or break_switch.lower() == 'y':
+        pass
+    else:
+        return
+    
+    # for uswin_semi_unified_models
+    input("Showing All Semi-Unified Swin Variants Ready for Training. Press Enter to continue...")
+    print("USwin-Tiny-224")
+    print("USwin-Small-224")
+    print("USwin-Base-224")
+    print("USwin-Base-384")
+    print("USwin-Large-224")
+    print("USwin-Large-384")
+
+    # show other models? press yes to continue
+    break_switch = input("Do you want to see other models? Press 'yes' or 'y' to continue...")
+    if break_switch.lower() == 'yes' or break_switch.lower() == 'y':
+        pass
+    else:
+        return
+
+    # for uswin_v2_semi_unified_models
+    input("Showing All Semi-Unified Swin-V2 Variants Ready for Training. Press Enter to continue...")
+    print("USwin-v2-Tiny-W16-Semi-Unified")
+    print("USwin-v2-Tiny-W8-Semi-Unified")
+    print("USwin-v2-Small-W16-Semi-Unified")
+    print("USwin-v2-Small-W8-Semi-Unified") 
+    print("USwin-v2-Base-W16-Semi-Unified")
+    print("USwin-v2-Base-W12-Semi-Unified")
+    print("USwin-v2-Base-W8-Semi-Unified")
+    print("USwin-v2-Base-W12to16-Semi-Unified")
+    print("USwin-v2-Base-W12to24-Semi-Unified")
+    print("USwin-v2-Large-W12-Semi-Unified")
+    print("USwin-v2-Large-W12to16-Semi-Unified")
+    print("USwin-v2-Large-W12to24-Semi-Unified")
+    print("######################################################################################################")
+    print("End of Model List.")
+    input("Press Enter to continue to training...")
+    return
+
+
 def set_model(args):
+    ######################################################################################################
+    # ViT MODELS & Unified ViT Models
+    ######################################################################################################
+    # import all vit models
     if args.model_name == 'ViT-Tiny-16-224':
         model_class = vit_models.vit_tiny_patch16_224
         args.resolution = 224
-        input("Trainng ViT model. Press Enter to continue...")
+        input("Trainng ViT-Tiny-16-224 model. Press Enter to continue...")
     elif args.model_name == 'ViT-Tiny-16-384':
         model_class = vit_models.vit_tiny_patch16_384
         args.resolution = 384
-        input("Trainng ViT model. Press Enter to continue...")
+        input("Trainng ViT-Tiny-16-384 model. Press Enter to continue...")
     elif args.model_name == 'ViT-Small-16-224':
         model_class = vit_models.vit_small_patch16_224
         args.resolution = 224
-        input("Trainng ViT model. Press Enter to continue...")
+        input("Trainng ViT-Small-16-224 model. Press Enter to continue...")
     elif args.model_name == 'ViT-Small-16-384':
         model_class = vit_models.vit_small_patch16_384
         args.resolution = 384
-        input("Trainng ViT model. Press Enter to continue...")
+        input("Trainng ViT-Small-16-384 model. Press Enter to continue...")
     elif args.model_name == 'ViT-Base-16-224':
         model_class = vit_models.vit_base_patch16_224
         args.resolution = 224
-        input("Trainng ViT model. Press Enter to continue...")
+        input("Trainng ViT-Base-16-224 model. Press Enter to continue...")
     elif args.model_name == 'ViT-Base-16-384':
         model_class = vit_models.vit_base_patch16_384
         args.resolution = 384
-        input("Trainng ViT model. Press Enter to continue...")
+        input("Trainng ViT-Base-16-384 model. Press Enter to continue...")
     elif args.model_name == 'ViT-Large-16-224':
         model_class = vit_models.vit_large_patch16_224
         args.resolution = 224
-        input("Trainng ViT model. Press Enter to continue...")
+        input("Trainng ViT-Large-16-224 model. Press Enter to continue...")
     elif args.model_name == 'ViT-Large-16-384':
         model_class = vit_models.vit_large_patch16_384
         args.resolution = 384
-        input("Trainng ViT model. Press Enter to continue...")
+        input("Trainng ViT-Large-16-384 model. Press Enter to continue...")
     elif args.model_name == 'ViT-Huge-16-224':
         model_class = vit_models.vit_huge_patch16_224
         args.resolution = 224
-        input("Trainng ViT model. Press Enter to continue...")
+        input("Trainng ViT-Huge-16-224 model. Press Enter to continue...")
     elif args.model_name == 'ViT-Huge-16-384':
         model_class = vit_models.vit_huge_patch16_384
         args.resolution = 384
-        input("Trainng ViT model. Press Enter to continue...")
-
+        input("Trainng ViT-Huge-16-384 model. Press Enter to continue...")
+    
+    
+    # import all uvit models
     if args.model_name == 'UViT-Tiny-16-224':
         model_class = uvit_models.vit_tiny_patch16_224
         args.resolution = 224
-        input("Trainng ViT model. Press Enter to continue...")
+        input("Trainng UViT-Tiny-16-224 model. Press Enter to continue...")
     elif args.model_name == 'UViT-Tiny-16-384':
         model_class = uvit_models.vit_tiny_patch16_384
         args.resolution = 384
-        input("Trainng ViT model. Press Enter to continue...")
+        input("Trainng UViT-Tiny-16-384 model. Press Enter to continue...")
     elif args.model_name == 'UViT-Small-16-224':
         model_class = uvit_models.vit_small_patch16_224
         args.resolution = 224
-        input("Trainng ViT model. Press Enter to continue...")
+        input("Trainng UViT-Small-16-224 model. Press Enter to continue...")
     elif args.model_name == 'UViT-Small-16-384':
         model_class = uvit_models.vit_small_patch16_384
         args.resolution = 384
-        input("Trainng ViT model. Press Enter to continue...")
+        input("Trainng UViT-Small-16-384 model. Press Enter to continue...")
     elif args.model_name == 'UViT-Base-16-224':
         model_class = uvit_models.vit_base_patch16_224
         args.resolution = 224
-        input("Trainng ViT model. Press Enter to continue...")
+        input("Trainng UViT-Base-16-224 model. Press Enter to continue...")
     elif args.model_name == 'UViT-Base-16-384':
         model_class = uvit_models.vit_base_patch16_384
         args.resolution = 384
-        input("Trainng ViT model. Press Enter to continue...")
+        input("Trainng UViT-Base-16-384 model. Press Enter to continue...")
     elif args.model_name == 'UViT-Large-16-224':
         model_class = uvit_models.vit_large_patch16_224
         args.resolution = 224
-        input("Trainng ViT model. Press Enter to continue...")
+        input("Trainng UViT-Large-16-224 model. Press Enter to continue...")
     elif args.model_name == 'UViT-Large-16-384':
         model_class = uvit_models.vit_large_patch16_384
         args.resolution = 384
-        input("Trainng ViT model. Press Enter to continue...")
+        input("Trainng UViT-Large-16-384 model. Press Enter to continue...")
     elif args.model_name == 'UViT-Huge-16-224':
         model_class = uvit_models.vit_huge_patch16_224
         args.resolution = 224
-        input("Trainng ViT model. Press Enter to continue...")
+        input("Trainng UViT- Huge-16-224 model. Press Enter to continue...")
     elif args.model_name == 'UViT-Huge-16-384':
         model_class = uvit_models.vit_huge_patch16_384
         args.resolution = 384
-        input("Trainng ViT model. Press Enter to continue...")
+        input("Trainng UViT-Huge-16-384 model. Press Enter to continue...")
 
+    # import all ViT-SAM models
+    if args.model_name == 'ViT-SAM-Base-16':
+        model_class = vit_sam_models.samvit_base_patch16
+        args.resolution = 1024
+        input("Trainng ViT-Base-16 model with Resolution:1024. Press Enter to continue...")
+    elif args.model_name == 'ViT-SAM-Large-16':
+        model_class = vit_sam_models.samvit_large_patch16
+        args.resolution = 1024
+        input("Trainng ViT-Large-16 model with Resolution:1024. Press Enter to continue...")
+    elif args.model_name == 'ViT-SAM-Huge-16':
+        model_class = vit_sam_models.samvit_huge_patch16
+        args.resolution = 1024
+        input("Trainng ViT-Huge-16 model with Resolution:1024. Press Enter to continue...")
+    
+    #import all U-ViT-SAM models
+    if args.model_name == 'UViT-SAM-Base-16':
+        model_class = uvit_sam_models.samvit_base_patch16
+        args.resolution = 1024
+        input("Trainng UViT-Base-16-224 model with Resolution:1024. Press Enter to continue...")
+    elif args.model_name == 'UViT-SAM-Large-16':
+        model_class = uvit_sam_models.samvit_large_patch16
+        args.resolution = 1024
+        input("Trainng UViT-Large-16 model with Resolution:1024. Press Enter to continue...")
+    elif args.model_name == 'UViT-SAM-Huge-16':
+        model_class = uvit_sam_models.samvit_huge_patch16
+        args.resolution = 1024
+        input("Trainng UViT-Huge-16 model with Resolution:1024. Press Enter to continue...")
+
+    # import all ViT-Hybrid models
+    if args.model_name == 'ViT-Hybrid-Tiny-R26-S32-P8-224':
+        model_class = vit_hybrid_models.vit_tiny_r_s16_p8_224
+        args.resolution = 224
+        input("Trainng ViT-Hybrid-Tiny-Resnet:26 model with following configs: | Stride:32 | Patch:8 | Resolution:224. Press Enter to continue...")
+    elif args.model_name == 'ViT-Hybrid-Tiny-R26-S16-P8-384':
+        model_class = vit_hybrid_models.vit_tiny_r_s16_p8_384
+        args.resolution = 384
+        input("Trainng ViT-Hybrid-Tiny-Resnet:26 model with following configs: | Stride:16 | Patch:8 | Resolution:384. Press Enter to continue...")
+    elif args.model_name == 'ViT-Hybrid-Small-R26-S32-224':
+        model_class = vit_hybrid_models.vit_small_r26_s32_224
+        args.resolution = 224
+        input("Trainng ViT-Hybrid-Small-Resnet:26 model with following configs: | Stride:32 | Patch:16 | Resolution:224. Press Enter to continue...")
+    elif args.model_name == 'ViT-Hybrid-Small-R26-S16-384':
+        model_class = vit_hybrid_models.vit_small_r26_s16_384
+        args.resolution = 384
+        input("Trainng ViT-Hybrid-Small-Resnet:26 model with following configs: | Stride:16 | Patch:16 | Resolution:384. Press Enter to continue...")
+    elif args.model_name == 'ViT-Hybrid-Base-R26-S32-224':
+        model_class = vit_hybrid_models.vit_base_r26_s32_224
+        args.resolution = 224
+        input("Training ViT-Hybrid-Base-Resnet:26 model with following configs: | Stride:32 | Patch:16 | Resolution:224. Press Enter to continue...")
+    elif args.model_name == 'ViT-Hybrid-Base-R50-S16-224':
+        model_class = vit_hybrid_models.vit_base_r50_s16_224
+        args.resolution = 224
+        input("Training ViT-Hybrid-Base-Resnet:50 model with following configs: | Stride:16 | Patch:16 | Resolution:224. Press Enter to continue...")
+    elif args.model_name == 'ViT-Hybrid-Base-R50-S16-384':
+        model_class = vit_hybrid_models.vit_base_r50_s16_384
+        args.resolution = 384
+        input("Training ViT-Hybrid-Base-Resnet:50 model with following configs: | Stride:16 | Patch:16 | Resolution:384. Press Enter to continue...")
+    elif args.model_name == 'ViT-Hybrid-Large-R50-S32-224':
+        model_class = vit_hybrid_models.vit_large_r50_s32_224
+        input("Training ViT-Hybrid-Large-Resnet:50 model with following configs: | Stride:32 | Patch:16 | Resolution:224. Press Enter to continue...")
+    elif args.model_name == 'ViT-Hybrid-Large-R50-S32-384':
+        model_class = vit_hybrid_models.vit_large_r50_s32_384
+        args.resolution = 384
+        input("Training ViT-Hybrid-Large-Resnet:50 model with following configs: | Stride:32 | Patch:16 | Resolution:384. Press Enter to continue...")
+    elif args.model_name == 'ViT-Hybrid-Small-R26D-S32-224':
+        model_class = vit_hybrid_models.vit_small_resnet26d_224
+        args.resolution = 224
+        input("Training ViT-Hybrid-Small-Resnet:26D model with following configs: | Stride:32 | Patch:16 | Resolution:224. Press Enter to continue...")
+    elif args.model_name == 'ViT-Hybrid-Small-R50D-S16-224':
+        model_class = vit_hybrid_models.vit_small_resnet50d_s16_224
+        args.resolution = 224
+        input("Training ViT-Hybrid-Small-Resnet:50D model with following configs: | Stride:16 | Patch:16 | Resolution:224. Press Enter to continue...")
+    elif args.model_name == 'ViT-Hybrid-Base-R26D-S32-224':
+        model_class = vit_hybrid_models.vit_base_resnet26d_224
+        args.resolution = 224
+    elif args.model_name == 'ViT-Hybrid-Base-R50D-S16-224':
+        model_class = vit_hybrid_models.vit_base_resnet50d_224
+        args.resolution = 224
+        input("Training ViT-Hybrid-Base-Resnet:50D model with following configs: | Stride:16 | Patch:16 | Resolution:224. Press Enter to continue...")
+    
+    # import all UViT-Hybrid models
+    if args.model_name == 'UViT-Hybrid-Tiny-R26-S32-P8-224':
+        model_class = uvit_hybrid_models.vit_tiny_r_s16_p8_224
+        args.resolution = 224
+        input("Trainng UViT-Hybrid-Tiny-Resnet:26 model with following configs: | Stride:32 | Patch:8 | Resolution:224. Press Enter to continue...")
+    elif args.model_name == 'UViT-Hybrid-Tiny-R26-S16-P8-384':
+        model_class = uvit_hybrid_models.vit_tiny_r_s16_p8_384
+        args.resolution = 384
+        input("Trainng UViT-Hybrid-Tiny-Resnet:26 model with following configs: | Stride:16 | Patch:8 | Resolution:384. Press Enter to continue...")
+    elif args.model_name == 'UViT-Hybrid-Small-R26-S32-224':
+        model_class = uvit_hybrid_models.vit_small_r26_s32_224
+        args.resolution = 224
+        input("Trainng UViT-Hybrid-Small-Resnet:26 model with following configs: | Stride:32 | Patch:16 | Resolution:224. Press Enter to continue...")
+    elif args.model_name == 'UViT-Hybrid-Small-R26-S16-384':
+        model_class = uvit_hybrid_models.vit_small_r26_s16_384
+        args.resolution = 384
+        input("Trainng UViT-Hybrid-Small-Resnet:26 model with following configs: | Stride:16 | Patch:16 | Resolution:384. Press Enter to continue...")
+    elif args.model_name == 'UViT-Hybrid-Base-R26-S32-224':
+        model_class = uvit_hybrid_models.vit_base_r26_s32_224
+        args.resolution = 224
+        input("Training UViT-Hybrid-Base-Resnet:26 model with following configs: | Stride:32 | Patch:16 | Resolution:224. Press Enter to continue...")
+    elif args.model_name == 'UViT-Hybrid-Base-R50-S16-224':
+        model_class = uvit_hybrid_models.vit_base_r50_s16_224
+        args.resolution = 224
+        input("Training UViT-Hybrid-Base-Resnet:50 model with following configs: | Stride:16 | Patch:16 | Resolution:224. Press Enter to continue...")
+    elif args.model_name == 'UViT-Hybrid-Base-R50-S16-384':
+        model_class = uvit_hybrid_models.vit_base_r50_s16_384
+        args.resolution = 384
+        input("Training UViT-Hybrid-Base-Resnet:50 model with following configs: | Stride:16 | Patch:16 | Resolution:384. Press Enter to continue...")
+    elif args.model_name == 'UViT-Hybrid-Large-R50-S32-224':
+        model_class = uvit_hybrid_models.vit_large_r50_s32_224
+        input("Training UViT-Hybrid-Large-Resnet:50 model with following configs: | Stride:32 | Patch:16 | Resolution:224. Press Enter to continue...")
+    elif args.model_name == 'UViT-Hybrid-Large-R50-S32-384':
+        model_class = uvit_hybrid_models.vit_large_r50_s32_384
+        args.resolution = 384
+        input("Training UViT-Hybrid-Large-Resnet:50 model with following configs: | Stride:32 | Patch:16 | Resolution:384. Press Enter to continue...")
+    elif args.model_name == 'UViT-Hybrid-Small-R26D-S32-224':
+        model_class = uvit_hybrid_models.vit_small_resnet26d_224
+        args.resolution = 224
+        input("Training ViT-Hybrid-Small-Resnet:26D model with following configs: | Stride:32 | Patch:16 | Resolution:224. Press Enter to continue...")
+    elif args.model_name == 'UViT-Hybrid-Small-R50D-S16-224':
+        model_class = uvit_hybrid_models.vit_small_resnet50d_s16_224
+        args.resolution = 224
+        input("Training UViT-Hybrid-Small-Resnet:50D model with following configs: | Stride:16 | Patch:16 | Resolution:224. Press Enter to continue...")
+    elif args.model_name == 'UViT-Hybrid-Base-R26D-S32-224':
+        model_class = uvit_hybrid_models.vit_base_resnet26d_224
+        args.resolution = 224
+        input("Training UViT-Hybrid-Base-Resnet:26D model with following configs: | Stride:32 | Patch:16 | Resolution:224. Press Enter to continue...")
+    elif args.model_name == 'UViT-Hybrid-Base-R50D-S16-224':
+        model_class = uvit_hybrid_models.vit_base_resnet50d_224
+        args.resolution = 224
+        input("Training UViT-Hybrid-Base-Resnet:50D model with following configs: | Stride:16 | Patch:16 | Resolution:224. Press Enter to continue...")
+    
+    # import all uvit_semi_unified_models
+    if args.model_name == 'UViT-Semi-Unified-Tiny-224':
+        model_class = uvit_semi_unified_models.vit_tiny_patch16_224
+        args.resolution = 224
+        input("Trainng UViT-Semi-Unified-Tiny-16-224 model. Press Enter to continue...")
+    elif args.model_name == 'UViT-Semi-Unified-Tiny-16-384':
+        model_class = uvit_semi_unified_models.vit_tiny_patch16_384
+        args.resolution = 384
+        input("Trainng UViT-Semi-Unified-Tiny-16-384 model. Press Enter to continue...")
+    elif args.model_name == 'UViT-Semi-Unified-Small-16-224':
+        model_class = uvit_semi_unified_models.vit_small_patch16_224
+        args.resolution = 224
+        input("Trainng UViT-Semi-Unified-Small-16-224 model. Press Enter to continue...")
+    elif args.model_name == 'UViT-Semi-Unified-Small-16-384':
+        model_class = uvit_semi_unified_models.vit_small_patch16_384
+        args.resolution = 384
+        input("Trainng UViT-Semi-Unified-Small-16-384 model. Press Enter to continue...")
+    elif args.model_name == 'UViT-Semi-Unified-Base-16-224':
+        model_class = uvit_semi_unified_models.vit_base_patch16_224
+        args.resolution = 224
+        input("Trainng UViT-Semi-Unified-Base-16-224 model. Press Enter to continue...")
+    elif args.model_name == 'UViT-Semi-Unified-Base-16-384':
+        model_class = uvit_semi_unified_models.vit_base_patch16_384
+        args.resolution = 384
+        input("Trainng UViT-Semi-Unified-Base-16-384 model. Press Enter to continue...")
+    elif args.model_name == 'UViT-Semi-Unified-Large-16-224':
+        model_class = uvit_semi_unified_models.vit_large_patch16_224
+        args.resolution = 224
+        input("Trainng UViT-Semi-Unified-Large-16-224 model. Press Enter to continue...")
+    elif args.model_name == 'UViT-Semi-Unified-Large-16-384':
+        model_class = uvit_semi_unified_models.vit_large_patch16_384
+        args.resolution = 384
+        input("Trainng UViT-Semi-Unified-Large-16-384 model. Press Enter to continue...")
+    elif args.model_name == 'UViT-Semi-Unified-Huge-16-224':
+        model_class = uvit_semi_unified_models.vit_huge_patch16_224
+        args.resolution = 224
+        input("Trainng UViT-Semi-Unified-Huge-16-224 model. Press Enter to continue...")
+    elif args.model_name == 'UViT-Semi-Unified-Huge-16-384':
+        model_class = uvit_semi_unified_models.vit_huge_patch16_384
+        args.resolution = 384
+        input("Trainng UViT-Huge-16-384 model. Press Enter to continue...")
+
+    ######################################################################################################
+    # SWIN MODELS
+    ######################################################################################################
+
+    # import all swin models
+    if args.model_name == 'Swin-Tiny-224':
+        model_class = swin_models.swin_tiny_patch4_window7_224
+        args.resolution = 224
+        input("Trainng Swin-Tiny-224 model. Press Enter to continue...")
+    elif args.model_name == 'Swin-Small-224':
+        model_class = swin_models.swin_small_patch4_window7_224
+        args.resolution = 224
+        input("Trainng Swin-Small-224 model. Press Enter to continue...")
+    elif args.model_name == 'Swin-Base-224':
+        model_class = swin_models.swin_base_patch4_window7_224
+        args.resolution = 224
+        input("Trainng Swin-Base-224 model. Press Enter to continue...")
+    elif args.model_name == 'Swin-Base-384':
+        model_class = swin_models.swin_base_patch4_window7_384
+        args.resolution = 384
+        input("Trainng Swin-Base-384 model. Press Enter to continue...")
+    elif args.model_name == 'Swin-Large-224':
+        model_class = swin_models.swin_large_patch4_window7_224
+        args.resolution = 224
+        input("Trainng Swin-Large-224 model. Press Enter to continue...")
+    elif args.model_name == 'Swin-Large-384':
+        model_class = swin_models.swin_large_patch4_window7_384
+        args.resolution = 384
+        input("Trainng Swin-Large-384 model. Press Enter to continue...")
+    
+
+    # import all uswin models
+    if args.model_name == 'USwin-Tiny-224':
+        model_class = uswin_models.swin_tiny_patch4_window7_224
+        args.resolution = 224
+        input("Trainng USwin-Tiny-224 model. Press Enter to continue...")
+    elif args.model_name == 'USwin-Small-224':
+        model_class = uswin_models.swin_small_patch4_window7_224
+        args.resolution = 224
+        input("Trainng USwin-Small-224 model. Press Enter to continue...")
+    elif args.model_name == 'USwin-Base-224':
+        model_class = uswin_models.swin_base_patch4_window7_224
+        args.resolution = 224
+        input("Trainng USwin-Base-224 model. Press Enter to continue...")
+    elif args.model_name == 'USwin-Base-384':
+        model_class = uswin_models.swin_base_patch4_window7_384
+        args.resolution = 384
+        input("Trainng USwin-Base-384 model. Press Enter to continue...")
+    elif args.model_name == 'USwin-Large-224':
+        model_class = uswin_models.swin_large_patch4_window7_224
+        args.resolution = 224
+        input("Trainng USwin-Large-224 model. Press Enter to continue...")
+    elif args.model_name == 'USwin-Large-384':
+        model_class = uswin_models.swin_large_patch4_window7_384
+        args.resolution = 384
+        input("Trainng USwin-Large-384 model. Press Enter to continue...")
+
+    # import all swin-v2 models
+    if args.model_name=="Swin-v2-Tiny-W16":
+        model_class = swin_v2_models.swinv2_tiny_window16_256
+        args.resolution = 224
+        input("Trainng Swin-v2-Tiny-W16 model. Resolution:224x224. Press Enter to continue...")
+    elif args.model_name=="Swin-v2-Tiny-W8":
+        model_class = swin_v2_models.swinv2_tiny_window8_256
+        args.resolution = 224
+        input("Trainng Swin-v2-Tiny-W8 model. Resolution:224x224. Press Enter to continue...")
+    elif args.model_name=="Swin-v2-Small-W16":
+        model_class = swin_v2_models.swinv2_small_window16_256
+        args.resolution = 224
+        input("Trainng Swin-v2-Small-W7 model. Resolution:224x224. Press Enter to continue...")
+    elif args.model_name=="Swin-v2-Small-W8":
+        model_class = swin_v2_models.swinv2_small_window8_256
+        args.resolution = 224
+        input("Trainng Swin-v2-Small-W8 model. Resolution:224x224. Press Enter to continue...")
+    elif args.model_name=="Swin-v2-Base-W16":
+        model_class = swin_v2_models.swinv2_base_window16_256
+        args.resolution = 224
+        input("Trainng Swin-v2-Base-W16 model. Resolution:224x224. Press Enter to continue...")
+    elif args.model_name=="Swin-v2-Base-W12":
+        model_class = swin_v2_models.swinv2_base_window12_256
+        args.resolution = 224
+        input("Trainng Swin-v2-Base-W12 model. Resolution:224x224. Press Enter to continue...")
+    elif args.model_name=="Swin-v2-Base-W8":
+        model_class = swin_v2_models.swinv2_base_window8_256
+        args.resolution = 224
+        input("Trainng Swin-v2-Base-W8 model. Resolution:224x224. Press Enter to continue...")
+    elif args.model_name=="Swin-v2-Base-W12to16"
+        model_class = swin_v2_models.swinv2_base_window12to16_192to256
+    elif args.model_name=="Swin-v2-Base-W12to24":
+        model_class = swin_v2_models.swinv2_base_window12to24_192to384
+        args.resolution = 224
+        input("Trainng Swin-v2-Base-W12to24 model. Resolution:224x224. Press Enter to continue...")
+    elif args.model_name=="Swin-v2-Large-W12":
+        model_class = swin_v2_models.swinv2_large_window12_192
+        args.resolution = 224
+        input("Trainng Swin-v2-Large-W12 model. Resolution:224x224. Press Enter to continue...")
+    elif args.model_name=="Swin-v2-LargeW12to16"
+        model_class = swin_v2_models.swinv2_large_window12to16_192to256
+        args.resolution = 224
+        input("Trainng Swin-v2-Large-W12to16 model. Resolution:224x224. Press Enter to continue...")
+    elif args.model_name=="Swin-v2-Large-W12to24":
+        model_class = swin_v2_models.swinv2_large_window12to24_192to384
+        args.resolution = 224
+        input("Trainng Swin-v2-Large-W12to24 model. Resolution:224x224. Press Enter to continue...")
+
+    # import all uswin-v2 models
+    if args.model_name=="USwin-v2-Tiny-W16":
+        model_class = uswin_v2_models.swinv2_tiny_window16_256
+        args.resolution = 224
+        input("Trainng USwin-v2-Tiny-W16 model. Resolution:224x224. Press Enter to continue...")
+    elif args.model_name=="USwin-v2-Tiny-W8":
+        model_class = uswin_v2_models.swinv2_tiny_window8_256
+        args.resolution = 224
+        input("Trainng USwin-v2-Tiny-W8 model. Resolution:224x224. Press Enter to continue...")
+    elif args.model_name=="USwin-v2-Small-W16":
+        model_class = uswin_v2_models.swinv2_small_window16_256
+        args.resolution = 224
+        input("Trainng USwin-v2-Small-W7 model. Resolution:224x224. Press Enter to continue...")
+    elif args.model_name=="USwin-v2-Small-W8":
+        model_class = uswin_v2_models.swinv2_small_window8_256
+        args.resolution = 224
+        input("Trainng USwin-v2-Small-W8 model. Resolution:224x224. Press Enter to continue...")
+    elif args.model_name=="USwin-v2-Base-W16":
+        model_class = uswin_v2_models.swinv2_base_window16_256
+        args.resolution = 224
+        input("Trainng USwin-v2-Base-W16 model. Resolution:224x224. Press Enter to continue...")
+    elif args.model_name=="USwin-v2-Base-W12":
+        model_class = uswin_v2_models.swinv2_base_window12_256
+        args.resolution = 224
+        input("Trainng USwin-v2-Base-W12 model. Resolution:224x224. Press Enter to continue...")
+    elif args.model_name=="USwin-v2-Base-W8":
+        model_class = uswin_v2_models.swinv2_base_window8_256
+        args.resolution = 224
+        input("Trainng USwin-v2-Base-W8 model. Resolution:224x224. Press Enter to continue...")
+    elif args.model_name=="USwin-v2-Base-W12to16"
+        model_class = uswin_v2_models.swinv2_base_window12to16_192to256
+    elif args.model_name=="USwin-v2-Base-W12to24":
+        model_class = uswin_v2_models.swinv2_base_window12to24_192to384
+        args.resolution = 224
+        input("Trainng USwin-v2-Base-W12to24 model. Resolution:224x224. Press Enter to continue...")
+    elif args.model_name=="USwin-v2-Large-W12":
+        model_class = uswin_v2_models.swinv2_large_window12_192
+        args.resolution = 224
+        input("Trainng USwin-v2-Large-W12 model. Resolution:224x224. Press Enter to continue...")
+    elif args.model_name=="USwin-v2-LargeW12to16"
+        model_class = uswin_v2_models.swinv2_large_window12to16_192to256
+        args.resolution = 224
+        input("Trainng USwin-v2-Large-W12to16 model. Resolution:224x224. Press Enter to continue...")
+    elif args.model_name=="USwin-v2-Large-W12to24":
+        model_class = uswin_v2_models.swinv2_large_window12to24_192to384
+        args.resolution = 224
+        input("Trainng USwin-v2-Large-W12to24 model. Resolution:224x224. Press Enter to continue...")
+    
+    # import all models for uswin_semi_unified_models
+    if args.model_name == 'USwin-Semi-Unified-Tiny-224':
+        model_class = uswin_semi_unified_models.swin_tiny_patch4_window7_224
+        args.resolution = 224
+        input("Trainng USwin-Semi-Unified-Tiny-224 model. Press Enter to continue...")
+    elif args.model_name == 'USwin-Semi-Unified-Small-224':
+        model_class = uswin_semi_unified_models.swin_small_patch4_window7_224
+        args.resolution = 224
+        input("Trainng USwin-Semi-Unified-Small-224 model. Press Enter to continue...")
+    elif args.model_name == 'USwin-Semi-Unified-Base-224':
+        model_class = uswin_semi_unified_models.swin_base_patch4_window7_224
+        args.resolution = 224
+        input("Trainng USwin-Semi-Unified-Base-224 model. Press Enter to continue...")
+    elif args.model_name == 'USwin-Semi-Unified-Base-384':
+        model_class = uswin_semi_unified_models.swin_base_patch4_window7_384
+        args.resolution = 384
+        input("Trainng USwin-Semi-Unified-Base-384 model. Press Enter to continue...")
+    elif args.model_name == 'USwin-Semi-Unified-Large-224':
+        model_class = uswin_semi_unified_models.swin_large_patch4_window7_224
+        args.resolution = 224
+        input("Trainng USwin-Semi-Unified-Large-224 model. Press Enter to continue...")
+    elif args.model_name == 'USwin-Semi-Unified-Semi-Unified-Large-384':
+        model_class = uswin_semi_unified_models.swin_large_patch4_window7_384
+        args.resolution = 384
+        input("Trainng USwin-Semi-Unified-Large-384 model. Press Enter to continue...")
+
+    # import all models for uswin_v2_semi_unified_models
+    if args.model_name=="USwin-v2-Tiny-W16-Semi-Unified":
+        model_class = uswin_v2_semi_unified_models.swinv2_tiny_window16_256
+        args.resolution = 224
+        input("Trainng USwin-v2-Tiny-W16-Semi-Unified-224 model. Resolution:224x224. Press Enter to continue...")
+    elif args.model_name=="USwin-v2-Tiny-W8-Semi-Unified":
+        model_class = uswin_v2_semi_unified_models.swinv2_tiny_window8_256
+        args.resolution = 224
+        input("Trainng USwin-v2-Tiny-W8-Semi-Unified-224 model. Resolution:224x224. Press Enter to continue...")
+    elif args.model_name=="USwin-v2-Small-W16-Semi-Unified":
+        model_class = uswin_v2_semi_unified_models.swinv2_small_window16_256
+        args.resolution = 224
+        input("Trainng USwin-v2-Small-W7-Semi-Unified-224 model. Resolution:224x224. Press Enter to continue...")
+    elif args.model_name=="USwin-v2-Small-W8-Semi-Unified":
+        model_class = uswin_v2_semi_unified_models.swinv2_small_window8_256
+        args.resolution = 224
+    elif args.model_name=="USwin-v2-Base-W16-Semi-Unified":
+        model_class = uswin_v2_semi_unified_models.swinv2_base_window16_256
+        args.resolution = 224
+    elif args.model_name=="USwin-v2-Base-W12-Semi-Unified":
+        model_class = uswin_v2_semi_unified_models.swinv2_base_window12_256
+        args.resolution = 224
+    elif args.model_name=="USwin-v2-Base-W8-Semi-Unified":
+        model_class = uswin_v2_semi_unified_models.swinv2_base_window8_256
+        args.resolution = 224
+    elif args.model_name=="USwin-v2-Base-W12to16-Semi-Unified":
+        model_class = uswin_v2_semi_unified_models.swinv2_base_window12to16_192to256
+        args.resolution = 224
+    elif args.model_name=="USwin-v2-Base-W12to24-Semi-Unified":
+        model_class = uswin_v2_semi_unified_models.swinv2_base_window12to24_192to384
+        args.resolution = 224
+    elif args.model_name=="USwin-v2-Large-W12-Semi-Unified":
+        model_class = uswin_v2_semi_unified_models.swinv2_large_window12_192
+        args.resolution = 224
+    elif args.model_name=="USwin-v2-LargeW12to16-Semi-Unified":
+        model_class = uswin_v2_semi_unified_models.swinv2_large_window12to16_192to256
+        args.resolution = 224
+    elif args.model_name=="USwin-v2-Large-W12to24-Semi-Unified":
+        model_class = uswin_v2_semi_unified_models.swinv2_large_window12to24_192to384
+        args.resolution = 224
+    
     return model_class, args
+
+
+
+
+
+
+
+
+
+
+

@@ -25,7 +25,7 @@ from utils_uvit import save_checkpoint, load_checkpoint, load_imagenet_data, set
 
 
 # Training loop
-def train_model(model, train_loader, criterion, optimizer, epoch, device, args):
+def train_model(model, train_loader, criterion, optimizer, epoch, device, rank, args):
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     model = model.to(device)
     model.train()
@@ -33,7 +33,7 @@ def train_model(model, train_loader, criterion, optimizer, epoch, device, args):
     train_loss_meter = AverageMeter()
     top1_accuracy_meter = AverageMeter()
 
-    for images, labels in tqdm(train_loader, desc=f'Epoch {epoch + 1}'):
+    for batch_idx, (images, labels) in enumerate(train_loader):
         images, labels = images.to(device), labels.to(device)
         # Forward pass
         outputs = model(images)
@@ -46,9 +46,11 @@ def train_model(model, train_loader, criterion, optimizer, epoch, device, args):
         acc1 = accuracy(outputs, labels, topk=(1,))
         train_loss_meter.update(loss.item(), images.size(0))
         top1_accuracy_meter.update(acc1[0].item(), images.size(0))
+        if batch_idx % 10 == 0:
+            print(f"Rank: {rank} | Epoch: {epoch} | Batch: {batch_idx} | Train Loss: {train_loss_meter.avg:.4f} | Train Acc: {top1_accuracy_meter.avg:.4f}")
     return train_loss_meter.avg, top1_accuracy_meter.avg
 
-def val_model(model, val_loader, criterion, epoch, device, args):
+def val_model(model, val_loader, criterion, epoch, device, rank, args):
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     model = model.to(device)
     model.eval()
@@ -57,7 +59,7 @@ def val_model(model, val_loader, criterion, epoch, device, args):
     top1_accuracy_meter = AverageMeter()
 
     with torch.no_grad():
-        for images, labels in tqdm(val_loader, desc=f'Epoch {epoch + 1}'):
+        for batch_idx, (images, labels) in enumerate(val_loader):
             images, labels = images.to(device), labels.to(device)
             # Forward pass
             outputs = model(images)
@@ -66,6 +68,8 @@ def val_model(model, val_loader, criterion, epoch, device, args):
             acc1 = accuracy(outputs, labels, topk=(1,))
             val_loss_meter.update(loss.item(), images.size(0))
             top1_accuracy_meter.update(acc1[0].item(), images.size(0))
+            if batch_idx % 10 == 0:
+                print(f"Rank: {rank} | Epoch: {epoch} | Batch: {batch_idx} | Val Loss: {val_loss_meter.avg:.4f} | Val Acc: {top1_accuracy_meter.avg:.4f}")
     return val_loss_meter.avg, top1_accuracy_meter.avg
 
 # Main function to train a ViT model on ImageNet
@@ -163,7 +167,6 @@ def main(rank, args):
                 print(f"Best Model Mean Val Accuracy: {base_val_acc:.4f}")
                 base_val_acc = float(f"{val_acc:.4f}")
                 print(f"New Best Model Mean Val Accuracy: {base_val_acc:.4f}")
-
                 save_checkpoint(model, optimizer, epoch, args.learning_rate, f"{args.checkpoint_path}/{args.model_name}.pth", base_val_acc)
                 print("New Best Model saved.")
                 best_found = True
@@ -219,7 +222,7 @@ if __name__ == "__main__":
     parser.add_argument("--momentum", default=0.9, type=float, help="only used for SGD optimizer")
     parser.add_argument("--optimizer", default="Adam", type=str, help="The optimizer to use for training.")
     parser.add_argument("--scheduler", default="CosineAnnealingLR", type=str, help="The scheduler to use for training.")
-    parser.add_argument("--loss", default="CrossEntropyLoss", type=str, help="The loss function to use for training.")
+    parser.add_argument("--loss_function", default="CrossEntropyLoss", type=str, help="The loss function to use for training.")
     parser.add_argument("--val_loss_threshold", default=0.01, type=float)
 
     parser.add_argument("--world_size", default="4", type=int, help="Number of subprocesses/GPUs to use")
@@ -255,11 +258,13 @@ if __name__ == "__main__":
     continue_from_run = 0
     print("------------------------------------------------------------------------------------------------------------------")
     print("This code is for training Unified Vision Transformer (UViT) and other unified models as well as original models for fair comparison.")
-    print("Licensed under NC-BY-4.0. Copyright 2023. Zanyar Zohourianshahzadi and Terrance Edward Boult.")
+    print("Licensed under NC-BY-4.0. Copyright 2023. Dr. Zanyar Zohourianshahzadi Ph.D. and Dr. Terrance Edward Boult. Ph.D. (Tenure Professor)")
     # ask for yes or no to dispplay models
-    show = input("You can display the models by typing 'yes' or 'y' and press enter to continue.")
+    show = input("After this statement you are asked to enter your model name for training. You can display the models by typing 'yes' or 'y' and press enter to continue. Otherwise just press any key to continue and then enter your model name.")
     if show.lower() == "yes" or show.lower() == "y":
         display_models()
+    args.model_name = input("Enter your model name for training ==> ")
+    
     show_args = input("You can display the arguments by typing 'yes' or 'y' and press enter to continue.")
     if show_args.lower() == "yes" or show_args.lower() == "y":
         print(args)
