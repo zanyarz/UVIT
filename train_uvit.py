@@ -13,7 +13,7 @@ import os
 import argparse
 import numpy as np
 
-from utils_uvit import save_checkpoint, load_checkpoint, load_imagenet_data, set_optimizer, set_scheduler, set_loss, set_model, display_models
+from uvit_utils import save_checkpoint, load_checkpoint, load_imagenet_data, set_optimizer, set_scheduler, set_loss, set_model, display_models
 
 
 # Training loop
