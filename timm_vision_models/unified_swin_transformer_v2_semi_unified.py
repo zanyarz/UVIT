@@ -4,6 +4,15 @@ THIS IS THE CODE FOR UNIFIED SWIN TRANSFORMER V2 BY DR ZANYAR ZOHOURIANSHAHZADI 
 IN THIS CODE WE USE THE UNIFIED CORE ATTENTION INVENTED AND INTRODUCED BY DR ZANYAR ZOHOURIANSHAHZADI PH.D. UNDER THE SUPERVISION OF DR TERRANCE EDWARD BOULT PH.D.
 THIS CODE IS THE MODIFIED VERSION OF THE ORIGINAL CODE OF SWIN TRANSFORMER V2 BY MICROSOFT RESEARCH TEAM.
 
+ORIGNIAL REFERENCE COMMENT FROM MODIFIED CODE:
+`Swin Transformer V2: Scaling Up Capacity and Resolution`
+    - https://arxiv.org/abs/2111.09883
+
+Code/weights from https://github.com/microsoft/Swin-Transformer, original copyright/license info below
+
+Modifications and additions for timm hacked together by / Copyright 2022, Ross Wightman
+"""
+# --------------------------------------------------------
 # Unified Swin Transformer V2
 # Copyright (c) 2023 Zanyar Zohourianshahzadi and Terrance Edward Boult.
 # Licensed under The NC-BY-CC-4.0 License [see LICENSE for details]
@@ -14,16 +23,6 @@ THIS CODE IS THE MODIFIED VERSION OF THE ORIGINAL CODE OF SWIN TRANSFORMER V2 BY
 # She was not only the best mother I could have ever asked for, but also my best friend and my hero. This code is dedicated to her.
 # Let this change the world for the better and a tomorrow without cancer for everyone.
 # --------------------------------------------------------
-
-ORIGNIAL REFERENCE COMMENT:
-`Swin Transformer V2: Scaling Up Capacity and Resolution`
-    - https://arxiv.org/abs/2111.09883
-
-Code/weights from https://github.com/microsoft/Swin-Transformer, original copyright/license info below
-
-Modifications and additions for timm hacked together by / Copyright 2022, Ross Wightman
-"""
-# --------------------------------------------------------
 import math
 from typing import Callable, Optional, Tuple, Union
 
@@ -33,7 +32,7 @@ import torch.nn.functional as F
 import torch.utils.checkpoint as checkpoint
 
 from timm.data import IMAGENET_DEFAULT_MEAN, IMAGENET_DEFAULT_STD
-from timm.layers import PatchEmbed, Mlp, DropPath, to_2tuple, trunc_normal_, _assert, ClassifierHead
+from timm.layers import PatchEmbed, Mlp, DropPath, to_2tuple, trunc_normal_, _assert, ClassifierHead, resample_patch_embed
 from ._builder import build_model_with_cfg
 from ._features_fx import register_notrace_function
 from ._registry import generate_default_cfgs, register_model, register_model_deprecations
@@ -42,7 +41,7 @@ __all__ = ['Unified_SwinTransformerV2']  # model_registry will add each entrypoi
 
 _int_or_tuple_2_t = Union[int, Tuple[int, int]]
 
-# Window partition function is kept identical to he original Swin Transformer V2 code from timm vision models.
+
 def window_partition(x, window_size: Tuple[int, int]):
     """
     Args:
@@ -57,7 +56,7 @@ def window_partition(x, window_size: Tuple[int, int]):
     windows = x.permute(0, 1, 3, 2, 4, 5).contiguous().view(-1, window_size[0], window_size[1], C)
     return windows
 
-# Window reverse is lept identical to the original Swin Transformer V2 code from timm vision models.
+
 @register_notrace_function  # reason: int argument is a Proxy
 def window_reverse(windows, window_size: Tuple[int, int], img_size: Tuple[int, int]):
     """
@@ -74,6 +73,7 @@ def window_reverse(windows, window_size: Tuple[int, int], img_size: Tuple[int, i
     x = windows.view(-1, H // window_size[0], W // window_size[1], window_size[0], window_size[1], C)
     x = x.permute(0, 1, 3, 2, 4, 5).contiguous().view(-1, H, W, C)
     return x
+
 
 # unified window attention is not the same as the one in unified swin transformer v1.
 # this might need more work for unification process, the hacks and placements of unified magics are mentioned along the way.
@@ -155,8 +155,10 @@ class Unified_WindowAttention(nn.Module):
         else:
             self.qkv_bias = None
         self.attn_drop = nn.Dropout(attn_drop)
-        self.proj = nn.Linear(dim, dim)
-        self.proj_drop = nn.Dropout(proj_drop)
+        #self.proj = nn.Linear(dim, dim)
+        # unified magic does not require a separate output proj layer.
+        # and the same layer can be used for both in and out projs. same applies for proj drop.
+        #self.proj_drop = nn.Dropout(proj_drop)
         self.softmax = nn.Softmax(dim=-1)
 
     def forward(self, x, mask: Optional[torch.Tensor] = None):
@@ -167,10 +169,10 @@ class Unified_WindowAttention(nn.Module):
         """
         B_, N, C = x.shape
         qkv_bias = None
-        if self.qkv_bias is not None:
+        if self.q_bias is not None:
             qkv_bias = self.qkv_bias
         qkv = F.linear(input=x, weight=self.qkv.weight, bias=qkv_bias)
-        qkv = qkv.reshape(B_, N, self.num_heads, -1).permute(2, 0, 3, 1, 4)
+        qkv = qkv.reshape(B_, N, 1, self.num_heads, -1).permute(2, 0, 3, 1, 4)
         #q, k, v = qkv.unbind(0)
 
         # unified cosine attention: introduced while hacking for unification by DR ZANYAR ZOHOURIANSHAHZADI PH.D.
@@ -409,6 +411,8 @@ class SwinTransformerV2Stage(nn.Module):
         self.depth = depth
         self.output_nchw = output_nchw
         self.grad_checkpointing = False
+        window_size = to_2tuple(window_size)
+        shift_size = tuple([w // 2 for w in window_size])
 
         # patch merging / downsample layer
         if downsample:
@@ -424,7 +428,7 @@ class SwinTransformerV2Stage(nn.Module):
                 input_resolution=self.output_resolution,
                 num_heads=num_heads,
                 window_size=window_size,
-                shift_size=0 if (i % 2 == 0) else window_size // 2,
+                shift_size=0 if (i % 2 == 0) else shift_size,
                 mlp_ratio=mlp_ratio,
                 qkv_bias=qkv_bias,
                 proj_drop=proj_drop,
@@ -579,7 +583,7 @@ class Unified_SwinTransformerV2(nn.Module):
     def no_weight_decay(self):
         nod = set()
         for n, m in self.named_modules():
-            if any([kw in n for kw in ("cpb_mlp", "logit_scale", 'relative_position_bias_table')]):
+            if any([kw in n for kw in ("cpb_mlp", "logit_scale")]):
                 nod.add(n)
         return nod
 
@@ -631,6 +635,18 @@ def checkpoint_filter_fn(state_dict, model):
     for k, v in state_dict.items():
         if any([n in k for n in ('relative_position_index', 'relative_coords_table', 'attn_mask')]):
             continue  # skip buffers that should not be persistent
+
+        if 'patch_embed.proj.weight' in k:
+            _, _, H, W = model.patch_embed.proj.weight.shape
+            if v.shape[-2] != H or v.shape[-1] != W:
+                v = resample_patch_embed(
+                    v,
+                    (H, W),
+                    interpolation='bicubic',
+                    antialias=True,
+                    verbose=True,
+                )
+
         if not native_checkpoint:
             # skip layer remapping for updated checkpoints
             k = re.sub(r'layers.(\d+).downsample', lambda x: f'layers.{int(x.group(1)) + 1}.downsample', k)

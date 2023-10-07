@@ -73,7 +73,7 @@ if __name__ == "__main__":
     print("              #              ")
     print("            # # #            ")
     print("          # # # # #          ")
-    print("        DR.ZZ & DR.TB        ")          ")
+    print("        DR.ZZ & DR.TB        ")
     print("      # # # # # # # # #      ")
     print("    MATMUL-SOFTMAX-MATMUL    ")
     print("       # Uified-Magic #      ")

@@ -756,7 +756,7 @@ def set_model(args):
         model_class = swin_v2_models.swinv2_base_window8_256
         args.resolution = 224
         input("Trainng Swin-v2-Base-W8 model. Resolution:224x224. Press Enter to continue...")
-    elif args.model_name=="Swin-v2-Base-W12to16"
+    elif args.model_name=="Swin-v2-Base-W12to16":
         model_class = swin_v2_models.swinv2_base_window12to16_192to256
     elif args.model_name=="Swin-v2-Base-W12to24":
         model_class = swin_v2_models.swinv2_base_window12to24_192to384
@@ -766,7 +766,7 @@ def set_model(args):
         model_class = swin_v2_models.swinv2_large_window12_192
         args.resolution = 224
         input("Trainng Swin-v2-Large-W12 model. Resolution:224x224. Press Enter to continue...")
-    elif args.model_name=="Swin-v2-LargeW12to16"
+    elif args.model_name=="Swin-v2-LargeW12to16":
         model_class = swin_v2_models.swinv2_large_window12to16_192to256
         args.resolution = 224
         input("Trainng Swin-v2-Large-W12to16 model. Resolution:224x224. Press Enter to continue...")
@@ -804,7 +804,7 @@ def set_model(args):
         model_class = uswin_v2_models.swinv2_base_window8_256
         args.resolution = 224
         input("Trainng USwin-v2-Base-W8 model. Resolution:224x224. Press Enter to continue...")
-    elif args.model_name=="USwin-v2-Base-W12to16"
+    elif args.model_name=="USwin-v2-Base-W12to16":
         model_class = uswin_v2_models.swinv2_base_window12to16_192to256
     elif args.model_name=="USwin-v2-Base-W12to24":
         model_class = uswin_v2_models.swinv2_base_window12to24_192to384
@@ -814,7 +814,7 @@ def set_model(args):
         model_class = uswin_v2_models.swinv2_large_window12_192
         args.resolution = 224
         input("Trainng USwin-v2-Large-W12 model. Resolution:224x224. Press Enter to continue...")
-    elif args.model_name=="USwin-v2-LargeW12to16"
+    elif args.model_name=="USwin-v2-LargeW12to16":
         model_class = uswin_v2_models.swinv2_large_window12to16_192to256
         args.resolution = 224
         input("Trainng USwin-v2-Large-W12to16 model. Resolution:224x224. Press Enter to continue...")
@@ -883,7 +883,7 @@ def set_model(args):
     elif args.model_name=="USwin-v2-Large-W12-Semi-Unified":
         model_class = uswin_v2_semi_unified_models.swinv2_large_window12_192
         args.resolution = 224
-    elif args.model_name=="USwin-v2-LargeW12to16-Semi-Unified":
+    elif args.model_name=="USwin-v2-Large-W12to16-Semi-Unified":
         model_class = uswin_v2_semi_unified_models.swinv2_large_window12to16_192to256
         args.resolution = 224
     elif args.model_name=="USwin-v2-Large-W12to24-Semi-Unified":

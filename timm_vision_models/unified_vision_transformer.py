@@ -1,21 +1,5 @@
-""" Unified Vision Transformer (ViT) in PyTorch
+""" Vision Transformer (ViT) in PyTorch
 
-A PYTORCH CODE FOR MODIFYING THE  VISION TRANSFORMER FOR UNIFIED CORE ATTENTION BY DR. ZANYAR ZOHOURIANSHAHZADI UNDER THE SUPERVISION OF DR TERRANCE EDWARD BOULT PH.D.
-Ph.D. Postdoc at UCCS under supervision of Dr. Terrance Edward Boult.
-UNIFIED ATTENTION IS AN UPGRADED VERSION OF ORIGINAL SELF ATTENTION IN TRANSFORMER
-AVAILABLE IN THE UNIFIED TRANSFORMER PAPER.
-
-Unified Vision Transformer (ViT) in PyTorch:
-# Copyright (c) 2023 Zanyar Zohourianshahzadi and Terrance Edward Boult.
-# Licensed under The NC-BY-CC-4.0 License [see LICENSE for details]
-# Original code Written by Ze Liu
-# code modified to support the unified attention mechanism by Zanyar Zohourianshahzadi Ph.D.
-# Shahin Borzouei Ph.D. faught with the metastatic breast cancer for two years and 7 months and passed away on 2023-09-13,
-# two weeks ago at the time of coding unified swin transformer and other unified vision models.
-# She was not only the best mother I could have ever asked for, but also my best friend and my hero. This code is dedicated to her.
-# Let this change the world for the better and a tomorrow without cancer for everyone.
-
-PREVIOUS COMMENTS FROM TIMM AUTHORS ARE KEPT HERE FOR REFERENCE.:
 A PyTorch implement of Vision Transformers as described in:
 
 'An Image Is Worth 16 x 16 Words: Transformers for Image Recognition at Scale'
@@ -51,13 +35,17 @@ import torch.nn.functional as F
 import torch.utils.checkpoint
 from torch.jit import Final
 
-from timm.data import IMAGENET_DEFAULT_MEAN, IMAGENET_DEFAULT_STD, IMAGENET_INCEPTION_MEAN, IMAGENET_INCEPTION_STD, OPENAI_CLIP_MEAN, OPENAI_CLIP_STD
-from timm.layers import PatchEmbed, Mlp, DropPath, trunc_normal_, lecun_normal_, resample_patch_embed, resample_abs_pos_embed, RmsNorm, PatchDropout, use_fused_attn, SwiGLUPacked
-from ._builder import build_model_with_cfg*
+from timm.data import IMAGENET_DEFAULT_MEAN, IMAGENET_DEFAULT_STD, IMAGENET_INCEPTION_MEAN, IMAGENET_INCEPTION_STD, \
+    OPENAI_CLIP_MEAN, OPENAI_CLIP_STD
+from timm.layers import PatchEmbed, Mlp, DropPath, trunc_normal_, lecun_normal_, resample_patch_embed, \
+    resample_abs_pos_embed, RmsNorm, PatchDropout, use_fused_attn, SwiGLUPacked
+from ._builder import build_model_with_cfg
 from ._manipulate import named_apply, checkpoint_seq, adapt_input_conv
 from ._registry import generate_default_cfgs, register_model, register_model_deprecations
 
 __all__ = ['Unified_VisionTransformer']  # model_registry will add each entrypoint fn to this
+
+
 _logger = logging.getLogger(__name__)
 
 # Dr.AI: the following code is for unified core attention and the following modifications are made by
@@ -71,6 +59,7 @@ def unified_core_attention(query, dropout=None):
     if dropout is not None:
         p_attn = dropout(p_attn)
     return torch.matmul(p_attn, query)
+
 
 # Class Attention in the original code is replaced by unified attention by:
 # Dr. Zanyar Zohourianshahzadi Ph.D. Postdoc at UCCS under supervision of Dr. Terrance Edward Boult.
@@ -100,11 +89,11 @@ class Unified_Attention(nn.Module):
 
     def forward(self, x):
         B, N, C = x.shape
-        qkv = self.qkv(x).reshape(B, N, self.num_heads, self.head_dim).permute(0, 2, 1, 3)
+        qkv = self.qkv(x).reshape(B, N, 1, self.num_heads, self.head_dim).permute(0, 2, 1, 3)
         qkv = self.qkv_norm(qkv)
 
         if self.fused_attn:
-            x = unified_core_attention(qkv, self.attn_drop)
+            x = unified_core_attention(qkv, self.attn_drop if self.training else 0.)
         else:
             qkv = qkv * self.scale
             attn = qkv @ qkv.transpose(-2, -1)
@@ -126,53 +115,7 @@ class LayerScale(nn.Module):
 
     def forward(self, x):
         return x.mul_(self.gamma) if self.inplace else x * self.gamma
-
-# the block class has been modified for use of unified attention by:
-# Dr. Zanyar Zohourianshahzadi Ph.D. Postdoc at UCCS under supervision of Dr. Terrance Edward Boult.
-class Block(nn.Module):
-    def __init__(
-            self,
-            dim,
-            num_heads,
-            mlp_ratio=4.,
-            qkv_bias=False,
-            qkv_norm=False,
-            proj_drop=0.,
-            attn_drop=0.,
-            init_values=None,
-            drop_path=0.,
-            act_layer=nn.GELU,
-            norm_layer=nn.LayerNorm,
-            mlp_layer=Mlp,
-    ):
-        super().__init__()
-        self.norm1 = norm_layer(dim)
-        self.attn = Unified_Attention(
-            dim,
-            num_heads=num_heads,
-            qkv_bias=qkv_bias,
-            qkv_norm=qkv_norm,
-            attn_drop=attn_drop,
-            proj_drop=proj_drop,
-            norm_layer=norm_layer,
-        )
-        self.ls1 = LayerScale(dim, init_values=init_values) if init_values else nn.Identity()
-        self.drop_path1 = DropPath(drop_path) if drop_path > 0. else nn.Identity()
-
-        self.norm2 = norm_layer(dim)
-        self.mlp = mlp_layer(
-            in_features=dim,
-            hidden_features=int(dim * mlp_ratio),
-            act_layer=act_layer,
-            drop=proj_drop,
-        )
-        self.ls2 = LayerScale(dim, init_values=init_values) if init_values else nn.Identity()
-        self.drop_path2 = DropPath(drop_path) if drop_path > 0. else nn.Identity()
-
-    def forward(self, x):
-        x = x + self.drop_path1(self.ls1(self.attn(self.norm1(x))))
-        x = x + self.drop_path2(self.ls2(self.mlp(self.norm2(x))))
-        return x
+    
 
 # Respostblock is modifed accordingly for use for unified attention by
 # Dr. Zanyar Zohourianshahzadi Ph.D. Postdoc at UCCS under supervision of Dr. Terrance Edward Boult.
@@ -184,7 +127,7 @@ class ResPostBlock(nn.Module):
             num_heads,
             mlp_ratio=4.,
             qkv_bias=False,
-            qkv_norm=False,
+            qk_norm=False,
             proj_drop=0.,
             attn_drop=0.,
             init_values=None,
@@ -200,7 +143,7 @@ class ResPostBlock(nn.Module):
             dim,
             num_heads=num_heads,
             qkv_bias=qkv_bias,
-            qkv_norm=qkv_norm,
+            qk_norm=qk_norm,
             attn_drop=attn_drop,
             proj_drop=proj_drop,
             norm_layer=norm_layer,
@@ -229,6 +172,56 @@ class ResPostBlock(nn.Module):
         x = x + self.drop_path1(self.norm1(self.attn(x)))
         x = x + self.drop_path2(self.norm2(self.mlp(x)))
         return x
+
+
+# the block class has been modified for use of unified attention by:
+# Dr. Zanyar Zohourianshahzadi Ph.D. Postdoc at UCCS under supervision of Dr. Terrance Edward Boult.
+class Block(nn.Module):
+
+    def __init__(
+            self,
+            dim,
+            num_heads,
+            mlp_ratio=4.,
+            qkv_bias=False,
+            qk_norm=False,
+            proj_drop=0.,
+            attn_drop=0.,
+            init_values=None,
+            drop_path=0.,
+            act_layer=nn.GELU,
+            norm_layer=nn.LayerNorm,
+            mlp_layer=Mlp,
+    ):
+        super().__init__()
+        self.norm1 = norm_layer(dim)
+        self.attn = Unified_Attention(
+            dim,
+            num_heads=num_heads,
+            qkv_bias=qkv_bias,
+            qk_norm=qk_norm,
+            attn_drop=attn_drop,
+            proj_drop=proj_drop,
+            norm_layer=norm_layer,
+        )
+        self.ls1 = LayerScale(dim, init_values=init_values) if init_values else nn.Identity()
+        self.drop_path1 = DropPath(drop_path) if drop_path > 0. else nn.Identity()
+
+        self.norm2 = norm_layer(dim)
+        self.mlp = mlp_layer(
+            in_features=dim,
+            hidden_features=int(dim * mlp_ratio),
+            act_layer=act_layer,
+            drop=proj_drop,
+        )
+        self.ls2 = LayerScale(dim, init_values=init_values) if init_values else nn.Identity()
+        self.drop_path2 = DropPath(drop_path) if drop_path > 0. else nn.Identity()
+
+    def forward(self, x):
+        x = x + self.drop_path1(self.ls1(self.attn(self.norm1(x))))
+        x = x + self.drop_path2(self.ls2(self.mlp(self.norm2(x))))
+        return x
+
 
 # Parallel Scaling Blcok is modifed for suport of unified attention by:
 # Dr. Zanyar Zohourianshahzadi Ph.D. Postdoc at UCCS under supervision of Dr. Terrance Edward Boult.
@@ -302,7 +295,7 @@ class ParallelScalingBlock(nn.Module):
         qkv = self.qkv_norm(qkv.view(B, N, self.num_heads, self.head_dim)).transpose(1, 2)
         
         if self.fused_attn:
-            x_attn = unified_core_attention(qkv, self.attn_drop)
+            x_attn = unified_core_attention(qkv, self.attn_drop if self.training else 0.)
         else:
             qkv = qkv * self.scale
             attn = qkv @ qkv.transpose(-2, -1)
@@ -324,75 +317,99 @@ class ParallelScalingBlock(nn.Module):
         return x
 
 
-class ParallelThingsBlock(nn.Module):
-    """ Parallel ViT block (N parallel attention followed by N parallel MLP)
+class ParallelScalingBlock(nn.Module):
+    """ Parallel ViT block (MLP & Attention in parallel)
     Based on:
-      `Three things everyone should know about Vision Transformers` - https://arxiv.org/abs/2203.09795
+      'Scaling Vision Transformers to 22 Billion Parameters` - https://arxiv.org/abs/2302.05442
     """
+    fused_attn: Final[bool]
+
     def __init__(
             self,
             dim,
             num_heads,
-            num_parallel=2,
             mlp_ratio=4.,
             qkv_bias=False,
-            qkv_norm=False,
-            init_values=None,
+            qk_norm=False,
             proj_drop=0.,
             attn_drop=0.,
+            init_values=None,
             drop_path=0.,
             act_layer=nn.GELU,
             norm_layer=nn.LayerNorm,
-            mlp_layer=Mlp,
+            mlp_layer=None,  # NOTE: not used
     ):
         super().__init__()
-        self.num_parallel = num_parallel
-        self.attns = nn.ModuleList()
-        self.ffns = nn.ModuleList()
-        for _ in range(num_parallel):
-            self.attns.append(nn.Sequential(OrderedDict([
-                ('norm', norm_layer(dim)),
-                ('attn', Unified_Attention(
-                    dim,
-                    num_heads=num_heads,
-                    qkv_bias=qkv_bias,
-                    qkv_norm=qkv_norm,
-                    attn_drop=attn_drop,
-                    proj_drop=proj_drop,
-                    norm_layer=norm_layer,
-                )),
-                ('ls', LayerScale(dim, init_values=init_values) if init_values else nn.Identity()),
-                ('drop_path', DropPath(drop_path) if drop_path > 0. else nn.Identity())
-            ])))
-            self.ffns.append(nn.Sequential(OrderedDict([
-                ('norm', norm_layer(dim)),
-                ('mlp', mlp_layer(
-                    dim,
-                    hidden_features=int(dim * mlp_ratio),
-                    act_layer=act_layer,
-                    drop=proj_drop,
-                )),
-                ('ls', LayerScale(dim, init_values=init_values) if init_values else nn.Identity()),
-                ('drop_path', DropPath(drop_path) if drop_path > 0. else nn.Identity())
-            ])))
+        assert dim % num_heads == 0, 'dim should be divisible by num_heads'
+        self.num_heads = num_heads
+        self.head_dim = dim // num_heads
+        self.scale = self.head_dim ** -0.5
+        self.fused_attn = use_fused_attn()
+        mlp_hidden_dim = int(mlp_ratio * dim)
+        in_proj_out_dim = mlp_hidden_dim + 3 * dim
 
-    def _forward_jit(self, x):
-        x = x + torch.stack([attn(x) for attn in self.attns]).sum(dim=0)
-        x = x + torch.stack([ffn(x) for ffn in self.ffns]).sum(dim=0)
-        return x
+        self.in_norm = norm_layer(dim)
+        self.in_proj = nn.Linear(dim, in_proj_out_dim, bias=qkv_bias)
+        self.in_split = [mlp_hidden_dim] + [dim] * 3
+        if qkv_bias:
+            self.register_buffer('qkv_bias', None)
+            self.register_parameter('mlp_bias', None)
+        else:
+            self.register_buffer('qkv_bias', torch.zeros(3 * dim), persistent=False)
+            self.mlp_bias = nn.Parameter(torch.zeros(mlp_hidden_dim))
 
-    @torch.jit.ignore
-    def _forward(self, x):
-        x = x + sum(attn(x) for attn in self.attns)
-        x = x + sum(ffn(x) for ffn in self.ffns)
-        return x
+        self.q_norm = norm_layer(self.head_dim) if qk_norm else nn.Identity()
+        self.k_norm = norm_layer(self.head_dim) if qk_norm else nn.Identity()
+        self.attn_drop = nn.Dropout(attn_drop)
+        self.attn_out_proj = nn.Linear(dim, dim)
+
+        self.mlp_drop = nn.Dropout(proj_drop)
+        self.mlp_act = act_layer()
+        self.mlp_out_proj = nn.Linear(mlp_hidden_dim, dim)
+
+        self.ls = LayerScale(dim, init_values=init_values) if init_values is not None else nn.Identity()
+        self.drop_path = DropPath(drop_path) if drop_path > 0. else nn.Identity()
 
     def forward(self, x):
-        if torch.jit.is_scripting() or torch.jit.is_tracing():
-            return self._forward_jit(x)
-        else:
-            return self._forward(x)
+        B, N, C = x.shape
 
+        # Combined MLP fc1 & qkv projections
+        y = self.in_norm(x)
+        if self.mlp_bias is not None:
+            # Concat constant zero-bias for qkv w/ trainable mlp_bias.
+            # Appears faster than adding to x_mlp separately
+            y = F.linear(y, self.in_proj.weight, torch.cat((self.qkv_bias, self.mlp_bias)))
+        else:
+            y = self.in_proj(y)
+        x_mlp, q, k, v = torch.split(y, self.in_split, dim=-1)
+
+        # Dot product attention w/ qk norm
+        q = self.q_norm(q.view(B, N, self.num_heads, self.head_dim)).transpose(1, 2)
+        k = self.k_norm(k.view(B, N, self.num_heads, self.head_dim)).transpose(1, 2)
+        v = v.view(B, N, self.num_heads, self.head_dim).transpose(1, 2)
+        if self.fused_attn:
+            x_attn = F.scaled_dot_product_attention(
+                q, k, v,
+                dropout_p=self.attn_drop.p if self.training else 0.,
+            )
+        else:
+            q = q * self.scale
+            attn = q @ k.transpose(-2, -1)
+            attn = attn.softmax(dim=-1)
+            attn = self.attn_drop(attn)
+            x_attn = attn @ v
+        x_attn = x_attn.transpose(1, 2).reshape(B, N, C)
+        x_attn = self.attn_out_proj(x_attn)
+
+        # MLP activation, dropout, fc2
+        x_mlp = self.mlp_act(x_mlp)
+        x_mlp = self.mlp_drop(x_mlp)
+        x_mlp = self.mlp_out_proj(x_mlp)
+
+        # Add residual w/ drop path & layer scale applied
+        y = self.drop_path(self.ls(x_attn + x_mlp))
+        x = x + y
+        return x
 
 class Unified_VisionTransformer(nn.Module):
     """ Vision Transformer
@@ -400,6 +417,7 @@ class Unified_VisionTransformer(nn.Module):
     A PyTorch impl of : `An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale`
         - https://arxiv.org/abs/2010.11929
     """
+    dynamic_img_size: Final[bool]
 
     def __init__(
             self,
@@ -413,12 +431,14 @@ class Unified_VisionTransformer(nn.Module):
             num_heads: int = 12,
             mlp_ratio: float = 4.,
             qkv_bias: bool = True,
-            qkv_norm: bool = False,
+            qk_norm: bool = False,
             init_values: Optional[float] = None,
             class_token: bool = True,
             no_embed_class: bool = False,
             pre_norm: bool = False,
             fc_norm: Optional[bool] = None,
+            dynamic_img_size: bool = False,
+            dynamic_img_pad: bool = False,
             drop_rate: float = 0.,
             pos_drop_rate: float = 0.,
             patch_drop_rate: float = 0.,
@@ -469,14 +489,21 @@ class Unified_VisionTransformer(nn.Module):
         self.num_features = self.embed_dim = embed_dim  # num_features for consistency with other models
         self.num_prefix_tokens = 1 if class_token else 0
         self.no_embed_class = no_embed_class
+        self.dynamic_img_size = dynamic_img_size
         self.grad_checkpointing = False
 
+        embed_args = {}
+        if dynamic_img_size:
+            # flatten deferred until after pos embed
+            embed_args.update(dict(strict_img_size=False, output_fmt='NHWC'))
         self.patch_embed = embed_layer(
             img_size=img_size,
             patch_size=patch_size,
             in_chans=in_chans,
             embed_dim=embed_dim,
             bias=not pre_norm,  # disable bias if pre-norm is used (e.g. CLIP)
+            dynamic_img_pad=dynamic_img_pad,
+            **embed_args,
         )
         num_patches = self.patch_embed.num_patches
 
@@ -487,7 +514,7 @@ class Unified_VisionTransformer(nn.Module):
         if patch_drop_rate > 0:
             self.patch_drop = PatchDropout(
                 patch_drop_rate,
-                num_prefix_tokens=self.num_prefix_tokens,p
+                num_prefix_tokens=self.num_prefix_tokens,
             )
         else:
             self.patch_drop = nn.Identity()
@@ -500,7 +527,7 @@ class Unified_VisionTransformer(nn.Module):
                 num_heads=num_heads,
                 mlp_ratio=mlp_ratio,
                 qkv_bias=qkv_bias,
-                qkv_norm=qkv_norm,
+                qk_norm=qk_norm,
                 init_values=init_values,
                 proj_drop=proj_drop_rate,
                 attn_drop=attn_drop_rate,
@@ -563,10 +590,20 @@ class Unified_VisionTransformer(nn.Module):
         self.head = nn.Linear(self.embed_dim, num_classes) if num_classes > 0 else nn.Identity()
 
     def _pos_embed(self, x):
+        if self.dynamic_img_size:
+            B, H, W, C = x.shape
+            pos_embed = resample_abs_pos_embed(
+                self.pos_embed,
+                (H, W),
+                num_prefix_tokens=0 if self.no_embed_class else self.num_prefix_tokens,
+            )
+            x = x.view(B, -1, C)
+        else:
+            pos_embed = self.pos_embed
         if self.no_embed_class:
             # deit-3, updated JAX (big vision)
             # position embedding does not overlap with class token, add then concat
-            x = x + self.pos_embed
+            x = x + pos_embed
             if self.cls_token is not None:
                 x = torch.cat((self.cls_token.expand(x.shape[0], -1, -1), x), dim=1)
         else:
@@ -574,7 +611,7 @@ class Unified_VisionTransformer(nn.Module):
             # pos_embed has entry for class token, concat then add
             if self.cls_token is not None:
                 x = torch.cat((self.cls_token.expand(x.shape[0], -1, -1), x), dim=1)
-            x = x + self.pos_embed
+            x = x + pos_embed
         return self.pos_drop(x)
 
     def _intermediate_layers(
@@ -896,6 +933,17 @@ def _convert_dinov2(state_dict, model):
     return out_dict
 
 
+def _convert_ijepa(state_dict, model):
+    out_dict = {}
+    for k, v in state_dict['encoder'].items():
+        if k.startswith('module.'):
+            k = k[7:]
+        if k.startswith('norm.'):
+            k = 'fc_norm.' + k[5:]
+        out_dict[k] = v
+    return out_dict
+
+
 def checkpoint_filter_fn(
         state_dict,
         model,
@@ -913,7 +961,10 @@ def checkpoint_filter_fn(
         return _convert_openai_clip(state_dict, model)
 
     if "mask_token" in state_dict:
-        return _convert_dinov2(state_dict, model)
+        state_dict = _convert_dinov2(state_dict, model)
+
+    if "encoder" in state_dict:
+        state_dict = _convert_ijepa(state_dict, model)
 
     for k, v in state_dict.items():
         if 'patch_embed.proj.weight' in k:
@@ -1134,7 +1185,7 @@ default_cfgs = generate_default_cfgs({
         url='https://dl.fbaipublicfiles.com/dino/dino_vitbase8_pretrain/dino_vitbase8_pretrain.pth',
         hf_hub_id='timm/',
         mean=IMAGENET_DEFAULT_MEAN, std=IMAGENET_DEFAULT_STD, num_classes=0),
-    
+
     # DINOv2 pretrained - https://arxiv.org/abs/2304.07193 (no classifier head, for fine-tune/features only)
     'vit_small_patch14_dinov2.lvd142m': _cfg(
         url='https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth',
@@ -1452,6 +1503,28 @@ default_cfgs = generate_default_cfgs({
     'vit_huge_patch14_224.mae': _cfg(
         url='https://dl.fbaipublicfiles.com/mae/pretrain/mae_pretrain_vit_huge.pth',
         hf_hub_id='timm/',
+        license='cc-by-nc-4.0',
+        mean=IMAGENET_DEFAULT_MEAN, std=IMAGENET_DEFAULT_STD, num_classes=0),
+
+    'vit_huge_patch14_224_ijepa.in1k': _cfg(
+        url='https://dl.fbaipublicfiles.com/ijepa/IN1K-vit.h.14-300e.pth.tar',
+        # hf_hub_id='timm/',
+        license='cc-by-nc-4.0',
+        mean=IMAGENET_DEFAULT_MEAN, std=IMAGENET_DEFAULT_STD, num_classes=0),
+    'vit_huge_patch14_224_ijepa.in22k': _cfg(
+        url='https://dl.fbaipublicfiles.com/ijepa/IN22K-vit.h.14-900e.pth.tar',
+        # hf_hub_id='timm/',
+        license='cc-by-nc-4.0',
+        mean=IMAGENET_DEFAULT_MEAN, std=IMAGENET_DEFAULT_STD, num_classes=0),
+    'vit_huge_patch16_448_ijepa.in1k': _cfg(
+        url='https://dl.fbaipublicfiles.com/ijepa/IN1K-vit.h.16-448px-300e.pth.tar',
+        # hf_hub_id='timm/',
+        license='cc-by-nc-4.0',
+        input_size=(3, 448, 448), crop_pct=1.0,
+        mean=IMAGENET_DEFAULT_MEAN, std=IMAGENET_DEFAULT_STD, num_classes=0),
+    'vit_gigantic_patch16_224_ijepa.in22k': _cfg(
+        url='https://dl.fbaipublicfiles.com/ijepa/IN22K-vit.g.16-600e.pth.tar',
+        # hf_hub_id='timm/',
         license='cc-by-nc-4.0',
         mean=IMAGENET_DEFAULT_MEAN, std=IMAGENET_DEFAULT_STD, num_classes=0),
 })
@@ -1961,7 +2034,7 @@ def vit_base_patch16_xp_224(pretrained=False, **kwargs) -> Unified_VisionTransfo
     """
     model_args = dict(
         patch_size=16, embed_dim=768, depth=12, num_heads=12, pre_norm=True, no_embed_class=True,
-        norm_layer=RmsNorm, block_fn=ParallelScalingBlock, qkv_bias=False, qkv_norm=True,
+        norm_layer=RmsNorm, block_fn=ParallelScalingBlock, qkv_bias=False, qk_norm=True,
     )
     model = _create_vision_transformer(
         'vit_base_patch16_xp_224', pretrained=pretrained, **dict(model_args, **kwargs))
@@ -1974,7 +2047,7 @@ def vit_large_patch14_xp_224(pretrained=False, **kwargs) -> Unified_VisionTransf
     """
     model_args = dict(
         patch_size=14, embed_dim=1024, depth=24, num_heads=16, pre_norm=True, no_embed_class=True,
-        norm_layer=RmsNorm, block_fn=ParallelScalingBlock, qkv_bias=False, qkv_norm=True,
+        norm_layer=RmsNorm, block_fn=ParallelScalingBlock, qkv_bias=False, qk_norm=True,
     )
     model = _create_vision_transformer(
         'vit_large_patch14_xp_224', pretrained=pretrained, **dict(model_args, **kwargs))
@@ -1987,7 +2060,7 @@ def vit_huge_patch14_xp_224(pretrained=False, **kwargs) -> Unified_VisionTransfo
     """
     model_args = dict(
         patch_size=14, embed_dim=1280, depth=32, num_heads=16, pre_norm=True, no_embed_class=True,
-        norm_layer=RmsNorm, block_fn=ParallelScalingBlock, qkv_bias=False, qkv_norm=True,
+        norm_layer=RmsNorm, block_fn=ParallelScalingBlock, qkv_bias=False, qk_norm=True,
     )
     model = _create_vision_transformer(
         'vit_huge_patch14_xp_224', pretrained=pretrained, **dict(model_args, **kwargs))
@@ -2041,11 +2114,42 @@ def vit_giant_patch14_dinov2(pretrained=False, **kwargs) -> Unified_VisionTransf
     # With SwiGLUPacked, we need to set hidden_features = 2 * 4096 = 8192
 
     model_args = dict(
-        patch_size=14, embed_dim=1536, depth=40, num_heads=24, init_values=1e-5, 
+        patch_size=14, embed_dim=1536, depth=40, num_heads=24, init_values=1e-5,
         mlp_ratio=2.66667 * 2, mlp_layer=SwiGLUPacked, img_size=518, act_layer=nn.SiLU
     )
     model = _create_vision_transformer(
         'vit_giant_patch14_dinov2', pretrained=pretrained, **dict(model_args, **kwargs))
+    return model
+
+
+@register_model
+def vit_huge_patch14_224_ijepa(pretrained=False, **kwargs) -> Unified_VisionTransformer:
+    """ ViT-Huge model (ViT-H/14) from `I-JEPA` - https://arxiv.org/abs/2301.08243
+    """
+    model_args = dict(patch_size=14, embed_dim=1280, depth=32, num_heads=16, class_token=False, global_pool='avg')
+    model = _create_vision_transformer(
+        'vit_huge_patch14_224_ijepa', pretrained=pretrained, **dict(model_args, **kwargs))
+    return model
+
+
+@register_model
+def vit_huge_patch16_448_ijepa(pretrained=False, **kwargs) -> Unified_VisionTransformer:
+    """ ViT-Huge model (ViT-H/16) from `I-JEPA` - https://arxiv.org/abs/2301.08243
+    """
+    model_args = dict(
+        patch_size=16, embed_dim=1280, depth=32, num_heads=16, class_token=False, global_pool='avg', img_size=448)
+    model = _create_vision_transformer(
+        'vit_huge_patch16_448_ijepa', pretrained=pretrained, **dict(model_args, **kwargs))
+    return model
+
+
+@register_model
+def vit_gigantic_patch16_224_ijepa(pretrained=False, **kwargs) -> Unified_VisionTransformer:
+    """ ViT-Gigantic (big-G) model (ViT-G/16) from `I-JEPA - https://arxiv.org/abs/2301.08243
+    """
+    model_args = dict(patch_size=16, embed_dim=1664, mlp_ratio=64/13, depth=48, num_heads=16)
+    model = _create_vision_transformer(
+        'vit_gigantic_patch16_224_ijepa', pretrained=pretrained, **dict(model_args, **kwargs))
     return model
 
 
