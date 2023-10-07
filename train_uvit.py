@@ -204,7 +204,7 @@ def main(rank, args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Train ViT and UViT and other Unified models.")
-    parser.add_argument("--model_name", default="ViT-Base", type=str, help="The name of the model to train.")
+    parser.add_argument("--model_name", default="Unified_ViT", type=str, help="Choose while running the code and in program.")
     parser.add_argument("--resolution", default=224, type=int, help="224 or 384 for ViT models")
     parser.add_argument("--dataset", default="ILSVRC2017", type=str)
     
@@ -290,7 +290,7 @@ if __name__ == "__main__":
         ###########################################################
         # Start Run
         ###########################################################
-        # set random seed
+        # set random seed nm
         torch.manual_seed(args.random_seed)
         torch.cuda.manual_seed_all(args.random_seed)
         np.random.seed(args.random_seed)
