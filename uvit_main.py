@@ -100,7 +100,7 @@ if __name__ == "__main__":
     if args.continue_from_run > 0:
         continue_from_run = args.continue_from_run-1
         args.checkpoint_path = os.path.join(args.checkpoint_path, f"run_{continue_from_run+1}")
-
+    input("Press enter to start the training process...")
     for run in range(continue_from_run, args.num_runs):
         if run > 0:
             args.checkpoint_path = args.checkpoint_path[:-(len(f"run_{run+1}")+1)]
