@@ -266,6 +266,7 @@ if __name__ == "__main__":
     print("             ####            ")
     print("       October,6th,2023      ")
     print("    The Magician From Pars   ")
+    print("   For Shain Borzouei Ph.D.  ")
     print("------------------------------------------------------------------------------------------------------------------")
     # printing a giant arrow from left to right
 
