@@ -107,11 +107,11 @@ def main(rank, args):
 
     # start training process
     if not args.test_mode:
-
-        # uncomment for early stopping utility
-        #prev_val_acc = None
-        #prev_val_loss = None
-        #updated = False
+        # Early Stopping Utility
+        if args.early_stopping:
+            prev_val_acc = None
+            prev_val_loss = None
+            updated = False
         ###########################################################################
         #Begin Training Loop
         ###########################################################################
@@ -141,17 +141,17 @@ def main(rank, args):
             dist.barrier()
             scheduler.step()
             
-            # Uncomment for early stopping
+            # Early Stopping Utility
             ## update the structure of prev_val_acc if a datacase is removed
-            #if prev_val_acc is None or updated:
-            #    prev_val_acc = val_acc
-            #    prev_val_loss = val_loss
-            #    updated = False
+            if args.early_stopping and (prev_val_acc is None or updated):
+                prev_val_acc = val_acc
+                prev_val_loss = val_loss
+                updated = False
             ## update prev_val_acc if validation accuracy is increasing
-            #if val_acc > prev_val_acc:
-            #    prev_val_acc = val_acc
-            #if val_loss < prev_val_loss:
-            #    prev_val_loss = val_loss
+            if args.early_stopping and val_acc > prev_val_acc:
+                prev_val_acc = val_acc
+            if args.early_stopping and val_loss < prev_val_loss:
+                prev_val_loss = val_loss
             
             #saving the best model 
             dist.barrier()
@@ -170,18 +170,15 @@ def main(rank, args):
             dist.barrier()
             # stop model training on datacase if validation accuracy is not increasing
             #dist.barrier()
-            #if epoch > 0 and rank == 0:
-            #if val_loss > prev_val_loss + args.val_loss_threshold and not best_found:
-            #            print("*********************************")
-            #            print("Early Stopping for Data Case: {}".format(args.active_data_cases[idx].upper()))
-            #            print("*********************************")
-            #            print(f"Validation loss for {args.active_data_cases[idx].upper()} is not increasing. Stopping training on {args.active_data_cases[idx].upper()}.")
-            #            print(f"Previous validation loss: {prev_val_loss[idx]:.4f} | Current validation loss: {val_loss[idx]:.4f} is not less than Threshold: {prev_val_loss[idx] - args.val_loss_threshold:.4f}")
-            #            del args.active_data_cases[idx]
-            #            del train_loaders[idx]
-            #            del val_loaders[idx]
-            #            updated = True
-            #            break
+            if args.early_stoping and epoch > 0 and rank == 0:
+                if args.early_stoping and val_loss > prev_val_loss + args.val_loss_threshold and not best_found:
+                        print("*********************************")
+                        print("Early Stopping for Model: {}".format(args.model_name.upper()))
+                        print("*********************************")
+                        print(f"Validation loss is not increasing. Stopping training...")
+                        print(f"Previous validation loss: {prev_val_loss:.4f} | Current validation loss: {val_loss:.4f} is not less than Threshold: {prev_val_loss - args.val_loss_threshold:.4f}")
+                        updated = True
+                        break
             print("------------------------------------------------------------------------------------------------------------------")
 
     if args.test_mode:
@@ -194,7 +191,7 @@ def main(rank, args):
         print("------------------------------------------------------------------------------------------------------------------")
         dist.barrier()
 
-        if args.save_loss_acc:
+        if args.save_loss_acc and rank == 0:
             np.save(f"{args.loss_acc_folder}/test_loss.npy", np.array(test_loss))
             np.save(f"{args.loss_acc_folder}/test_acc_test.npy", np.array(test_acc))
             print(f"Loss and Accuracy for test saved in: {args.loss_acc_folder}/")
@@ -232,10 +229,11 @@ if __name__ == "__main__":
     parser.add_argument("--val_dir", default="data/imagenet/val", type=str, help="The folder where the images data is stored.")
     parser.add_argument("--test_dir", default="data/imagenet/test", type=str, help="The folder where the images data is stored.")
 
-    parser.add_argument("--continue_training", default=True, type=bool)
-    parser.add_argument("--shuffle", default=True, type=bool)
-    parser.add_argument("--save_loss_acc", default=True, type=bool)
-    parser.add_argument("--test_mode", default=False, type=bool)
+    parser.add_argument("--early_stopping", action="store_true", default=False, help="Early stopping for training.")
+    parser.add_argument("--continue_training", action="store_true", default=False, help="Continue training from checkpoint.")
+    parser.add_argument("--shuffle", default=True, type=bool, help="Shuffle the dataset before training. Set to false here for disabling shuffling.")
+    parser.add_argument("--save_loss_acc", action="store_true", default=False, help="Save loss and accuracy for each epoch.")
+    parser.add_argument("--test_mode", action="store_true", default=False, help="Test mode for testing the model on test set.")
 
     # inactive arguments used inside code only, changes wont be affected here
     parser.add_argument("--logits_folder", default="logits", type=str)
@@ -243,27 +241,48 @@ if __name__ == "__main__":
 
     # parse args
     args = parser.parse_args()
-    
+
     # set up environment
     os.environ["MASTER_ADDR"] = "localhost"
     os.environ["MASTER_PORT"] = args.port
     continue_from_run = 0
     print("------------------------------------------------------------------------------------------------------------------")
     print("This code is for training Unified Vision Transformer (UViT) and other unified models as well as original models for fair comparison.")
-    print("Licensed under NC-BY-4.0. Copyright 2023. Dr. Zanyar Zohourianshahzadi Ph.D. and Dr. Terrance Edward Boult. Ph.D. (Tenure Professor)")
+    print("Licensed under NC-BY-4.0. Copyright 2023. Dr. Zanyar Zohourianshahzadi Ph.D. and Dr. Terrance Edward Boult. Ph.D. (Tenure Professor).")
+    print("The world will never be the same after this code. For Shain Borzouei Ph.D! my hero mom who passed away after fighting metastatic breast cancer for 2 years and 7 months. She was not only the best friend and mentor i had all my life, but my best friend and forever love. I will always love you mom.")
+    print("------------------------------------------------------------------------------------------------------------------")
     # ask for yes or no to dispplay models
+    # with multiple prints make a graphical figure that represents a big number 1
+    print("------------------------------------------------------------------------------------------------------------------")
+    print("              #              ")
+    print("            # # #            ")
+    print("          # # # # #          ")
+    print("        DR.ZZ & DR.TB        ")          ")
+    print("      # # # # # # # # #      ")
+    print("    MATMUL-SOFTMAX-MATMUL    ")
+    print("       # Uified-Magic #      ")
+    print("          # # # # #          ")
+    print("             UCCS            ")
+    print("             ####            ")
+    print("       October,6th,2023      ")
+    print("    The Magician From Pars   ")
+    print("------------------------------------------------------------------------------------------------------------------")
+    # printing a giant arrow from left to right
+
     show = input("After this statement you are asked to enter your model name for training. You can display the models by typing 'yes' or 'y' and press enter to continue. Otherwise just press any key to continue and then enter your model name.")
     if show.lower() == "yes" or show.lower() == "y":
         display_models()
     args.model_name = input("Enter your model name for training ==> ")
-    
+
     show_args = input("You can display the arguments by typing 'yes' or 'y' and press enter to continue.")
     if show_args.lower() == "yes" or show_args.lower() == "y":
         print(args)
+    # set checkpoint path
+    args.checkpoint_path = os.path.join(args.checkpoint_path, args.model_name)
     if args.continue_from_run > 0:
         continue_from_run = args.continue_from_run-1
         args.checkpoint_path = os.path.join(args.checkpoint_path, f"run_{continue_from_run+1}")
-        
+
     for run in range(continue_from_run, args.num_runs):
         if run > 0:
             args.checkpoint_path = args.checkpoint_path[:-(len(f"run_{run+1}")+1)]
