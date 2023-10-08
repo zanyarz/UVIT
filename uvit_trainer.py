@@ -19,7 +19,9 @@ class Unified_Trainer:
         self.args = args
 
     # Training loop
-    def train_model(self, model, train_loader, criterion, optimizer, epoch, device, rank):
+    def train_model(self, model, train_loader, criterion, optimizer, epoch, device, rank, args):
+        args.split = "train"
+        self.args = args
         device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
         model = model.to(device)
         model.train()
@@ -44,7 +46,9 @@ class Unified_Trainer:
                 print(f"Rank: {rank} | Epoch: {epoch} | Batch: {batch_idx} | Train Loss: {train_loss_meter.avg:.4f} | Train Acc: {top1_accuracy_meter.avg:.4f}")
         return train_loss_meter.avg, top1_accuracy_meter.avg
 
-    def val_model(self, model, val_loader, criterion, epoch, device, rank):
+    def val_model(self, model, val_loader, criterion, epoch, device, rank, args):
+        args.split = "val"
+        self.args = args
         device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
         model = model.to(device)
         model.eval()
@@ -67,8 +71,9 @@ class Unified_Trainer:
         return val_loss_meter.avg, top1_accuracy_meter.avg
 
     # Main function to train a ViT model on ImageNet
-    def main(self, rank):
+    def main(self, rank, args):
         # initialize process group
+        self.args = args
         dist.init_process_group(backend="nccl", init_method="env://", world_size=self.args.world_size, rank=rank)
         print("=> Distributed Agent Rank {}: Started training.".format(rank))
         # setting device for using multiple GPUs
@@ -81,13 +86,13 @@ class Unified_Trainer:
         model_class, self.args = set_model(self.args)
         # load dataset
         if not self.args.test_mode:
-            train_loader = load_imagenet_data(self.args.train_dir, self.args.batch_size, self.args)
-            val_loader = load_imagenet_data(self.args.val_dir, self.args.batch_size, self.args)
+            train_loader = load_imagenet_data(self.args.train_dir, rank, self.args)
+            val_loader = load_imagenet_data(self.args.val_dir, rank, self.args)
         elif self.args.test_mode:
-            test_loader = load_imagenet_data(self.args.test_dir, self.args.batch_size, self.args)
+            test_loader = load_imagenet_data(self.args.test_dir, rank, self.args)
 
         # Define Model ##############################################################
-        model = model_class(Pretrained=False, num_classes=self.args.num_cls)
+        model = model_class(pretrained=False, num_classes=self.args.num_cls)
         model.to(device)
         model = DDP(model, device_ids=[rank], output_device=rank)
 
@@ -126,7 +131,7 @@ class Unified_Trainer:
                 if self.args.shuffle:
                     train_loader.sampler.set_epoch(epoch)
                 # train model
-                train_loss, train_acc = self.train_model(model, train_loader, criterion, optimizer, epoch, device, self.args)
+                train_loss, train_acc = self.train_model(model, train_loader, criterion, optimizer, epoch, device, rank, self.args)
                 dist.barrier()
                 # validate model
                 val_loss, val_acc = self.val_model(model, val_loader, criterion, epoch, device, self.args)
@@ -187,7 +192,7 @@ class Unified_Trainer:
             #load model
             model, _, load_epoch, _, _ = load_checkpoint(model, optimizer, f"{self.args.checkpoint_path}/{self.args.model_name}.pth")
             print("Best Model loaded.")
-            test_loader = load_imagenet_data(self.args.test_dir, self.args.batch_size)
+            test_loader = load_imagenet_data(self.args.test_dir, rank, self.args)
             test_loss, test_acc = val_model(model, test_loader, criterion, load_epoch, device, self.args)
             print(f"Test-Set Results ==> Test Loss Avg: {test_loss:.4f} | Test Acc Avg: {test_acc:.4f}")
             print("------------------------------------------------------------------------------------------------------------------")

@@ -11,7 +11,6 @@ import argparse
 import numpy as np
 
 from uvit_utils import display_models
-
 from uvit_trainer import Unified_Trainer
 
 # main function
@@ -19,7 +18,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Train ViT and UViT and other Unified models.")
     parser.add_argument("--model_name", default="Unified_ViT", type=str, help="Choose while running the code and in program.")
     parser.add_argument("--resolution", default=224, type=int, help="224 or 384 for ViT models")
-    parser.add_argument("--dataset", default="ILSVRC2017", type=str)
+    parser.add_argument("--dataset", default="ImageNet-1k", type=str, help="for ImageNet-21k change to ImageNet-21k and --use_custom_dataset")
+    parser.add_argument("--split", default="train", type=str, help="train, val or test")
     
     parser.add_argument("--learning_rate", default=0.0001, type=float)
     parser.add_argument("--lr_decay", default=0.1, type=float, help="The multiplier by which the learning rate is reduced")
@@ -50,6 +50,7 @@ if __name__ == "__main__":
     parser.add_argument("--shuffle", default=True, type=bool, help="Shuffle the dataset before training. Set to false here for disabling shuffling.")
     parser.add_argument("--save_loss_acc", action="store_true", default=False, help="Save loss and accuracy for each epoch.")
     parser.add_argument("--test_mode", action="store_true", default=False, help="Test mode for testing the model on test set.")
+    parser.add_argument("--use_custom_dataset", action="store_true", default=False, help="Use custom dataset or not.")
 
     # inactive arguments used inside code only, changes wont be affected here
     parser.add_argument("--logits_folder", default="logits", type=str)
@@ -82,12 +83,11 @@ if __name__ == "__main__":
     print("             ####            ")
     print("       October,6th,2023      ")
     print("    The Magician From Pars   ")
-    print("   For Shain Borzouei Ph.D.  ")
+    print("   For Shahin Borzouei Ph.D. ")
     print("------------------------------------------------------------------------------------------------------------------")
     # printing a giant arrow from left to right
 
-    show = input("After this statement you are asked to enter your model name for training. You can display the models by typing 'yes' or 'y' and press enter to continue. \
-                 Otherwise just press any key to continue and then enter your model name.")
+    show = input("After this statement you are asked to enter your model name for training. You can display the models by typing 'yes' or 'y' and press enter to continue.")
     if show.lower() == "yes" or show.lower() == "y":
         display_models()
     args.model_name = input("Enter your model name for training ==> ")

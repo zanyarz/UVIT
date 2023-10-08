@@ -2,8 +2,10 @@ import torchvision.transforms as transforms
 import torch
 import torch.nn as nn
 import torch.optim as optim
-from torchvision.datasets import ImageFolder
+from torchvision.datasets import ImageNet
+from torch.utils.data import Dataset
 from torch.utils.data import DataLoader
+from torch.utils.data.distributed import DistributedSampler
 #import torch.nn.functional as F
 
 #HACK THE ORDER: make sure the copying hack command is run to copy unified modules to timm models
@@ -23,6 +25,9 @@ import timm.models.unified_swin_transformer as uswin_models
 import timm.models.unified_swin_transformer_v2 as uswin_v2_models
 import timm.models.unified_swin_transformer_semi_unified as uswin_semi_unified_models
 import timm.models.unified_swin_transformer_v2_semi_unified as uswin_v2_semi_unified_models
+
+import PIL.Image as Image
+import os
 
 # this function resembles the Square-Region Bottom-up Attention in Unified Transformer for image captioning
 def SRBU_resize(img):
@@ -118,15 +123,15 @@ def set_loss(args):
     return criterion
     
 def set_scheduler(optimizer, args):
-    if args.schduler == "StepLR":
+    if args.scheduler == "StepLR":
         scheduler = optim.lr_scheduler.StepLR(optimizer, step_size=3, gamma=args.lr_decay)
-    elif args.schduler == "MultiStepLR":
+    elif args.scheduler == "MultiStepLR":
         scheduler = optim.lr_scheduler.MultiStepLR(optimizer, milestones=[3, 6, 10, 15, 18, 21, 24, 27, 30], gamma=args.lr_decay)
-    elif args.schduler == "ExponentialLR":
+    elif args.scheduler == "ExponentialLR":
         scheduler = optim.lr_scheduler.ExponentialLR(optimizer, gamma=args.lr_decay)
-    elif args.schduler == "CosineAnnealingLR":
+    elif args.scheduler == "CosineAnnealingLR":
         scheduler = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=10, eta_min=0)
-    elif args.schduler == "ReduceLROnPlateau":
+    elif args.scheduler == "ReduceLROnPlateau":
         scheduler = optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode='min', factor=0.1, patience=10, verbose=True)
     elif args.scheduler =="Custom":
         scheduler = optim.lr_scheduler.LambdaLR(optimizer, lr_lambda=lr_decay)
@@ -159,12 +164,51 @@ def set_optimizer(model, args):
         optimizer = optim.AdamP(model.parameters(), lr=args.learning_rate, weight_decay=args.weight_decay)
     return optimizer
 
+class CustomDataset(Dataset):
+    def __init__(self, root_dir, transform=None):
+        self.root_dir = root_dir
+        self.transform = transform
+        self.class_mapping = {}  # Create a mapping from class names to numeric labels
+
+        # Populate class mapping based on the directory structure
+        class_folders = sorted(os.listdir(root_dir))
+        for label, folder_name in enumerate(class_folders):
+            self.class_mapping[folder_name] = label
+
+        self.image_paths = []
+        self.labels = []
+
+        # Traverse the dataset directory and collect image paths and labels
+        for class_name in class_folders:
+            class_dir = os.path.join(root_dir, class_name)
+            for image_name in os.listdir(class_dir):
+                self.image_paths.append(os.path.join(class_dir, image_name))
+                self.labels.append(self.class_mapping[class_name])
+
+    def __len__(self):
+        return len(self.image_paths)
+
+    def __getitem__(self, idx):
+        img_path = self.image_paths[idx]
+        label = self.labels[idx]
+        # Load and transform the image
+        image = Image.open(img_path).convert('RGB')
+        if self.transform:
+            image = self.transform(image)
+        return image, label
+
 # Load the ImageNet dataset
-def load_imagenet_data(data_dir, batch_size, args):
+def load_imagenet_data(data_dir, rank, args):
     train_transform = create_transforms(args)
-    train_dataset = ImageFolder(data_dir, transform=train_transform)
-    train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True, num_workers=4, pin_memory=True)
-    return train_loader
+    if args.dataset == "ImageNet-1k" and not args.use_custom_dataset:
+        dataset = ImageNet(data_dir, split=args.split, transform=train_transform)
+    elif args.dataset == "ImageNet-1k" and args.use_custom_dataset:
+        dataset = CustomDataset(data_dir, transform=train_transform)
+    elif args.dataset == "ImageNet-21k":
+        dataset = CustomDataset(data_dir, transform=train_transform)
+    dataset_sampler = DistributedSampler(dataset, rank=rank, shuffle=True)
+    loader = DataLoader(dataset, batch_size=args.batch_size, shuffle=(dataset_sampler is None), num_workers=args.num_workers, pin_memory=True, sampler=dataset_sampler,)
+    return loader
 
 
 def display_models():
@@ -414,261 +458,261 @@ def set_model(args):
     if args.model_name == 'ViT-Tiny-16-224':
         model_class = vit_models.vit_tiny_patch16_224
         args.resolution = 224
-        input("Trainng ViT-Tiny-16-224 model. Press Enter to continue...")
+        print("Trainng ViT-Tiny-16-224 model.")
     elif args.model_name == 'ViT-Tiny-16-384':
         model_class = vit_models.vit_tiny_patch16_384
         args.resolution = 384
-        input("Trainng ViT-Tiny-16-384 model. Press Enter to continue...")
+        print("Trainng ViT-Tiny-16-384 model.")
     elif args.model_name == 'ViT-Small-16-224':
         model_class = vit_models.vit_small_patch16_224
         args.resolution = 224
-        input("Trainng ViT-Small-16-224 model. Press Enter to continue...")
+        print("Trainng ViT-Small-16-224 model.")
     elif args.model_name == 'ViT-Small-16-384':
         model_class = vit_models.vit_small_patch16_384
         args.resolution = 384
-        input("Trainng ViT-Small-16-384 model. Press Enter to continue...")
+        print("Trainng ViT-Small-16-384 model.")
     elif args.model_name == 'ViT-Base-16-224':
         model_class = vit_models.vit_base_patch16_224
         args.resolution = 224
-        input("Trainng ViT-Base-16-224 model. Press Enter to continue...")
+        print("Trainng ViT-Base-16-224 model.")
     elif args.model_name == 'ViT-Base-16-384':
         model_class = vit_models.vit_base_patch16_384
         args.resolution = 384
-        input("Trainng ViT-Base-16-384 model. Press Enter to continue...")
+        print("Trainng ViT-Base-16-384 model.")
     elif args.model_name == 'ViT-Large-16-224':
         model_class = vit_models.vit_large_patch16_224
         args.resolution = 224
-        input("Trainng ViT-Large-16-224 model. Press Enter to continue...")
+        print("Trainng ViT-Large-16-224 model.")
     elif args.model_name == 'ViT-Large-16-384':
         model_class = vit_models.vit_large_patch16_384
         args.resolution = 384
-        input("Trainng ViT-Large-16-384 model. Press Enter to continue...")
+        print("Trainng ViT-Large-16-384 model.")
     elif args.model_name == 'ViT-Huge-16-224':
         model_class = vit_models.vit_huge_patch16_224
         args.resolution = 224
-        input("Trainng ViT-Huge-16-224 model. Press Enter to continue...")
+        print("Trainng ViT-Huge-16-224 model.")
     elif args.model_name == 'ViT-Huge-16-384':
         model_class = vit_models.vit_huge_patch16_384
         args.resolution = 384
-        input("Trainng ViT-Huge-16-384 model. Press Enter to continue...")
+        print("Trainng ViT-Huge-16-384 model.")
     
     
     # import all uvit models
     if args.model_name == 'UViT-Tiny-16-224':
         model_class = uvit_models.vit_tiny_patch16_224
         args.resolution = 224
-        input("Trainng UViT-Tiny-16-224 model. Press Enter to continue...")
+        print("Trainng UViT-Tiny-16-224 model.")
     elif args.model_name == 'UViT-Tiny-16-384':
         model_class = uvit_models.vit_tiny_patch16_384
         args.resolution = 384
-        input("Trainng UViT-Tiny-16-384 model. Press Enter to continue...")
+        print("Trainng UViT-Tiny-16-384 model.")
     elif args.model_name == 'UViT-Small-16-224':
         model_class = uvit_models.vit_small_patch16_224
         args.resolution = 224
-        input("Trainng UViT-Small-16-224 model. Press Enter to continue...")
+        print("Trainng UViT-Small-16-224 model.")
     elif args.model_name == 'UViT-Small-16-384':
         model_class = uvit_models.vit_small_patch16_384
         args.resolution = 384
-        input("Trainng UViT-Small-16-384 model. Press Enter to continue...")
+        print("Trainng UViT-Small-16-384 model.")
     elif args.model_name == 'UViT-Base-16-224':
         model_class = uvit_models.vit_base_patch16_224
         args.resolution = 224
-        input("Trainng UViT-Base-16-224 model. Press Enter to continue...")
+        print("Trainng UViT-Base-16-224 model.")
     elif args.model_name == 'UViT-Base-16-384':
         model_class = uvit_models.vit_base_patch16_384
         args.resolution = 384
-        input("Trainng UViT-Base-16-384 model. Press Enter to continue...")
+        print("Trainng UViT-Base-16-384 model.")
     elif args.model_name == 'UViT-Large-16-224':
         model_class = uvit_models.vit_large_patch16_224
         args.resolution = 224
-        input("Trainng UViT-Large-16-224 model. Press Enter to continue...")
+        print("Trainng UViT-Large-16-224 model.")
     elif args.model_name == 'UViT-Large-16-384':
         model_class = uvit_models.vit_large_patch16_384
         args.resolution = 384
-        input("Trainng UViT-Large-16-384 model. Press Enter to continue...")
+        print("Trainng UViT-Large-16-384 model.")
     elif args.model_name == 'UViT-Huge-16-224':
         model_class = uvit_models.vit_huge_patch16_224
         args.resolution = 224
-        input("Trainng UViT- Huge-16-224 model. Press Enter to continue...")
+        print("Trainng UViT- Huge-16-224 model.")
     elif args.model_name == 'UViT-Huge-16-384':
         model_class = uvit_models.vit_huge_patch16_384
         args.resolution = 384
-        input("Trainng UViT-Huge-16-384 model. Press Enter to continue...")
+        print("Trainng UViT-Huge-16-384 model.")
 
     # import all ViT-SAM models
     if args.model_name == 'ViT-SAM-Base-16':
         model_class = vit_sam_models.samvit_base_patch16
         args.resolution = 1024
-        input("Trainng ViT-Base-16 model with Resolution:1024. Press Enter to continue...")
+        print("Trainng ViT-Base-16 model with Resolution:1024.")
     elif args.model_name == 'ViT-SAM-Large-16':
         model_class = vit_sam_models.samvit_large_patch16
         args.resolution = 1024
-        input("Trainng ViT-Large-16 model with Resolution:1024. Press Enter to continue...")
+        print("Trainng ViT-Large-16 model with Resolution:1024.")
     elif args.model_name == 'ViT-SAM-Huge-16':
         model_class = vit_sam_models.samvit_huge_patch16
         args.resolution = 1024
-        input("Trainng ViT-Huge-16 model with Resolution:1024. Press Enter to continue...")
+        print("Trainng ViT-Huge-16 model with Resolution:1024.")
     
     #import all U-ViT-SAM models
     if args.model_name == 'UViT-SAM-Base-16':
         model_class = uvit_sam_models.samvit_base_patch16
         args.resolution = 1024
-        input("Trainng UViT-Base-16-224 model with Resolution:1024. Press Enter to continue...")
+        print("Trainng UViT-Base-16-224 model with Resolution:1024.")
     elif args.model_name == 'UViT-SAM-Large-16':
         model_class = uvit_sam_models.samvit_large_patch16
         args.resolution = 1024
-        input("Trainng UViT-Large-16 model with Resolution:1024. Press Enter to continue...")
+        print("Trainng UViT-Large-16 model with Resolution:1024.")
     elif args.model_name == 'UViT-SAM-Huge-16':
         model_class = uvit_sam_models.samvit_huge_patch16
         args.resolution = 1024
-        input("Trainng UViT-Huge-16 model with Resolution:1024. Press Enter to continue...")
+        print("Trainng UViT-Huge-16 model with Resolution:1024.")
 
     # import all ViT-Hybrid models
     if args.model_name == 'ViT-Hybrid-Tiny-R26-S32-P8-224':
         model_class = vit_hybrid_models.vit_tiny_r_s16_p8_224
         args.resolution = 224
-        input("Trainng ViT-Hybrid-Tiny-Resnet:26 model with following configs: | Stride:32 | Patch:8 | Resolution:224. Press Enter to continue...")
+        print("Trainng ViT-Hybrid-Tiny-Resnet:26 model with following configs: | Stride:32 | Patch:8 | Resolution:224.")
     elif args.model_name == 'ViT-Hybrid-Tiny-R26-S16-P8-384':
         model_class = vit_hybrid_models.vit_tiny_r_s16_p8_384
         args.resolution = 384
-        input("Trainng ViT-Hybrid-Tiny-Resnet:26 model with following configs: | Stride:16 | Patch:8 | Resolution:384. Press Enter to continue...")
+        print("Trainng ViT-Hybrid-Tiny-Resnet:26 model with following configs: | Stride:16 | Patch:8 | Resolution:384.")
     elif args.model_name == 'ViT-Hybrid-Small-R26-S32-224':
         model_class = vit_hybrid_models.vit_small_r26_s32_224
         args.resolution = 224
-        input("Trainng ViT-Hybrid-Small-Resnet:26 model with following configs: | Stride:32 | Patch:16 | Resolution:224. Press Enter to continue...")
+        print("Trainng ViT-Hybrid-Small-Resnet:26 model with following configs: | Stride:32 | Patch:16 | Resolution:224.")
     elif args.model_name == 'ViT-Hybrid-Small-R26-S16-384':
         model_class = vit_hybrid_models.vit_small_r26_s16_384
         args.resolution = 384
-        input("Trainng ViT-Hybrid-Small-Resnet:26 model with following configs: | Stride:16 | Patch:16 | Resolution:384. Press Enter to continue...")
+        print("Trainng ViT-Hybrid-Small-Resnet:26 model with following configs: | Stride:16 | Patch:16 | Resolution:384.")
     elif args.model_name == 'ViT-Hybrid-Base-R26-S32-224':
         model_class = vit_hybrid_models.vit_base_r26_s32_224
         args.resolution = 224
-        input("Training ViT-Hybrid-Base-Resnet:26 model with following configs: | Stride:32 | Patch:16 | Resolution:224. Press Enter to continue...")
+        print("Training ViT-Hybrid-Base-Resnet:26 model with following configs: | Stride:32 | Patch:16 | Resolution:224.")
     elif args.model_name == 'ViT-Hybrid-Base-R50-S16-224':
         model_class = vit_hybrid_models.vit_base_r50_s16_224
         args.resolution = 224
-        input("Training ViT-Hybrid-Base-Resnet:50 model with following configs: | Stride:16 | Patch:16 | Resolution:224. Press Enter to continue...")
+        print("Training ViT-Hybrid-Base-Resnet:50 model with following configs: | Stride:16 | Patch:16 | Resolution:224.")
     elif args.model_name == 'ViT-Hybrid-Base-R50-S16-384':
         model_class = vit_hybrid_models.vit_base_r50_s16_384
         args.resolution = 384
-        input("Training ViT-Hybrid-Base-Resnet:50 model with following configs: | Stride:16 | Patch:16 | Resolution:384. Press Enter to continue...")
+        print("Training ViT-Hybrid-Base-Resnet:50 model with following configs: | Stride:16 | Patch:16 | Resolution:384.")
     elif args.model_name == 'ViT-Hybrid-Large-R50-S32-224':
         model_class = vit_hybrid_models.vit_large_r50_s32_224
-        input("Training ViT-Hybrid-Large-Resnet:50 model with following configs: | Stride:32 | Patch:16 | Resolution:224. Press Enter to continue...")
+        print("Training ViT-Hybrid-Large-Resnet:50 model with following configs: | Stride:32 | Patch:16 | Resolution:224.")
     elif args.model_name == 'ViT-Hybrid-Large-R50-S32-384':
         model_class = vit_hybrid_models.vit_large_r50_s32_384
         args.resolution = 384
-        input("Training ViT-Hybrid-Large-Resnet:50 model with following configs: | Stride:32 | Patch:16 | Resolution:384. Press Enter to continue...")
+        print("Training ViT-Hybrid-Large-Resnet:50 model with following configs: | Stride:32 | Patch:16 | Resolution:384.")
     elif args.model_name == 'ViT-Hybrid-Small-R26D-S32-224':
         model_class = vit_hybrid_models.vit_small_resnet26d_224
         args.resolution = 224
-        input("Training ViT-Hybrid-Small-Resnet:26D model with following configs: | Stride:32 | Patch:16 | Resolution:224. Press Enter to continue...")
+        print("Training ViT-Hybrid-Small-Resnet:26D model with following configs: | Stride:32 | Patch:16 | Resolution:224.")
     elif args.model_name == 'ViT-Hybrid-Small-R50D-S16-224':
         model_class = vit_hybrid_models.vit_small_resnet50d_s16_224
         args.resolution = 224
-        input("Training ViT-Hybrid-Small-Resnet:50D model with following configs: | Stride:16 | Patch:16 | Resolution:224. Press Enter to continue...")
+        print("Training ViT-Hybrid-Small-Resnet:50D model with following configs: | Stride:16 | Patch:16 | Resolution:224.")
     elif args.model_name == 'ViT-Hybrid-Base-R26D-S32-224':
         model_class = vit_hybrid_models.vit_base_resnet26d_224
         args.resolution = 224
     elif args.model_name == 'ViT-Hybrid-Base-R50D-S16-224':
         model_class = vit_hybrid_models.vit_base_resnet50d_224
         args.resolution = 224
-        input("Training ViT-Hybrid-Base-Resnet:50D model with following configs: | Stride:16 | Patch:16 | Resolution:224. Press Enter to continue...")
+        print("Training ViT-Hybrid-Base-Resnet:50D model with following configs: | Stride:16 | Patch:16 | Resolution:224.")
     
     # import all UViT-Hybrid models
     if args.model_name == 'UViT-Hybrid-Tiny-R26-S32-P8-224':
         model_class = uvit_hybrid_models.vit_tiny_r_s16_p8_224
         args.resolution = 224
-        input("Trainng UViT-Hybrid-Tiny-Resnet:26 model with following configs: | Stride:32 | Patch:8 | Resolution:224. Press Enter to continue...")
+        print("Trainng UViT-Hybrid-Tiny-Resnet:26 model with following configs: | Stride:32 | Patch:8 | Resolution:224.")
     elif args.model_name == 'UViT-Hybrid-Tiny-R26-S16-P8-384':
         model_class = uvit_hybrid_models.vit_tiny_r_s16_p8_384
         args.resolution = 384
-        input("Trainng UViT-Hybrid-Tiny-Resnet:26 model with following configs: | Stride:16 | Patch:8 | Resolution:384. Press Enter to continue...")
+        print("Trainng UViT-Hybrid-Tiny-Resnet:26 model with following configs: | Stride:16 | Patch:8 | Resolution:384.")
     elif args.model_name == 'UViT-Hybrid-Small-R26-S32-224':
         model_class = uvit_hybrid_models.vit_small_r26_s32_224
         args.resolution = 224
-        input("Trainng UViT-Hybrid-Small-Resnet:26 model with following configs: | Stride:32 | Patch:16 | Resolution:224. Press Enter to continue...")
+        print("Trainng UViT-Hybrid-Small-Resnet:26 model with following configs: | Stride:32 | Patch:16 | Resolution:224.")
     elif args.model_name == 'UViT-Hybrid-Small-R26-S16-384':
         model_class = uvit_hybrid_models.vit_small_r26_s16_384
         args.resolution = 384
-        input("Trainng UViT-Hybrid-Small-Resnet:26 model with following configs: | Stride:16 | Patch:16 | Resolution:384. Press Enter to continue...")
+        print("Trainng UViT-Hybrid-Small-Resnet:26 model with following configs: | Stride:16 | Patch:16 | Resolution:384.")
     elif args.model_name == 'UViT-Hybrid-Base-R26-S32-224':
         model_class = uvit_hybrid_models.vit_base_r26_s32_224
         args.resolution = 224
-        input("Training UViT-Hybrid-Base-Resnet:26 model with following configs: | Stride:32 | Patch:16 | Resolution:224. Press Enter to continue...")
+        print("Training UViT-Hybrid-Base-Resnet:26 model with following configs: | Stride:32 | Patch:16 | Resolution:224.")
     elif args.model_name == 'UViT-Hybrid-Base-R50-S16-224':
         model_class = uvit_hybrid_models.vit_base_r50_s16_224
         args.resolution = 224
-        input("Training UViT-Hybrid-Base-Resnet:50 model with following configs: | Stride:16 | Patch:16 | Resolution:224. Press Enter to continue...")
+        print("Training UViT-Hybrid-Base-Resnet:50 model with following configs: | Stride:16 | Patch:16 | Resolution:224.")
     elif args.model_name == 'UViT-Hybrid-Base-R50-S16-384':
         model_class = uvit_hybrid_models.vit_base_r50_s16_384
         args.resolution = 384
-        input("Training UViT-Hybrid-Base-Resnet:50 model with following configs: | Stride:16 | Patch:16 | Resolution:384. Press Enter to continue...")
+        print("Training UViT-Hybrid-Base-Resnet:50 model with following configs: | Stride:16 | Patch:16 | Resolution:384.")
     elif args.model_name == 'UViT-Hybrid-Large-R50-S32-224':
         model_class = uvit_hybrid_models.vit_large_r50_s32_224
-        input("Training UViT-Hybrid-Large-Resnet:50 model with following configs: | Stride:32 | Patch:16 | Resolution:224. Press Enter to continue...")
+        print("Training UViT-Hybrid-Large-Resnet:50 model with following configs: | Stride:32 | Patch:16 | Resolution:224.")
     elif args.model_name == 'UViT-Hybrid-Large-R50-S32-384':
         model_class = uvit_hybrid_models.vit_large_r50_s32_384
         args.resolution = 384
-        input("Training UViT-Hybrid-Large-Resnet:50 model with following configs: | Stride:32 | Patch:16 | Resolution:384. Press Enter to continue...")
+        print("Training UViT-Hybrid-Large-Resnet:50 model with following configs: | Stride:32 | Patch:16 | Resolution:384.")
     elif args.model_name == 'UViT-Hybrid-Small-R26D-S32-224':
         model_class = uvit_hybrid_models.vit_small_resnet26d_224
         args.resolution = 224
-        input("Training ViT-Hybrid-Small-Resnet:26D model with following configs: | Stride:32 | Patch:16 | Resolution:224. Press Enter to continue...")
+        print("Training ViT-Hybrid-Small-Resnet:26D model with following configs: | Stride:32 | Patch:16 | Resolution:224.")
     elif args.model_name == 'UViT-Hybrid-Small-R50D-S16-224':
         model_class = uvit_hybrid_models.vit_small_resnet50d_s16_224
         args.resolution = 224
-        input("Training UViT-Hybrid-Small-Resnet:50D model with following configs: | Stride:16 | Patch:16 | Resolution:224. Press Enter to continue...")
+        print("Training UViT-Hybrid-Small-Resnet:50D model with following configs: | Stride:16 | Patch:16 | Resolution:224.")
     elif args.model_name == 'UViT-Hybrid-Base-R26D-S32-224':
         model_class = uvit_hybrid_models.vit_base_resnet26d_224
         args.resolution = 224
-        input("Training UViT-Hybrid-Base-Resnet:26D model with following configs: | Stride:32 | Patch:16 | Resolution:224. Press Enter to continue...")
+        print("Training UViT-Hybrid-Base-Resnet:26D model with following configs: | Stride:32 | Patch:16 | Resolution:224.")
     elif args.model_name == 'UViT-Hybrid-Base-R50D-S16-224':
         model_class = uvit_hybrid_models.vit_base_resnet50d_224
         args.resolution = 224
-        input("Training UViT-Hybrid-Base-Resnet:50D model with following configs: | Stride:16 | Patch:16 | Resolution:224. Press Enter to continue...")
+        print("Training UViT-Hybrid-Base-Resnet:50D model with following configs: | Stride:16 | Patch:16 | Resolution:224.")
     
     # import all uvit_semi_unified_models
     if args.model_name == 'UViT-Semi-Unified-Tiny-224':
         model_class = uvit_semi_unified_models.vit_tiny_patch16_224
         args.resolution = 224
-        input("Trainng UViT-Semi-Unified-Tiny-16-224 model. Press Enter to continue...")
+        print("Trainng UViT-Semi-Unified-Tiny-16-224 model.")
     elif args.model_name == 'UViT-Semi-Unified-Tiny-16-384':
         model_class = uvit_semi_unified_models.vit_tiny_patch16_384
         args.resolution = 384
-        input("Trainng UViT-Semi-Unified-Tiny-16-384 model. Press Enter to continue...")
+        print("Trainng UViT-Semi-Unified-Tiny-16-384 model.")
     elif args.model_name == 'UViT-Semi-Unified-Small-16-224':
         model_class = uvit_semi_unified_models.vit_small_patch16_224
         args.resolution = 224
-        input("Trainng UViT-Semi-Unified-Small-16-224 model. Press Enter to continue...")
+        print("Trainng UViT-Semi-Unified-Small-16-224 model.")
     elif args.model_name == 'UViT-Semi-Unified-Small-16-384':
         model_class = uvit_semi_unified_models.vit_small_patch16_384
         args.resolution = 384
-        input("Trainng UViT-Semi-Unified-Small-16-384 model. Press Enter to continue...")
+        print("Trainng UViT-Semi-Unified-Small-16-384 model.")
     elif args.model_name == 'UViT-Semi-Unified-Base-16-224':
         model_class = uvit_semi_unified_models.vit_base_patch16_224
         args.resolution = 224
-        input("Trainng UViT-Semi-Unified-Base-16-224 model. Press Enter to continue...")
+        print("Trainng UViT-Semi-Unified-Base-16-224 model.")
     elif args.model_name == 'UViT-Semi-Unified-Base-16-384':
         model_class = uvit_semi_unified_models.vit_base_patch16_384
         args.resolution = 384
-        input("Trainng UViT-Semi-Unified-Base-16-384 model. Press Enter to continue...")
+        print("Trainng UViT-Semi-Unified-Base-16-384 model.")
     elif args.model_name == 'UViT-Semi-Unified-Large-16-224':
         model_class = uvit_semi_unified_models.vit_large_patch16_224
         args.resolution = 224
-        input("Trainng UViT-Semi-Unified-Large-16-224 model. Press Enter to continue...")
+        print("Trainng UViT-Semi-Unified-Large-16-224 model.")
     elif args.model_name == 'UViT-Semi-Unified-Large-16-384':
         model_class = uvit_semi_unified_models.vit_large_patch16_384
         args.resolution = 384
-        input("Trainng UViT-Semi-Unified-Large-16-384 model. Press Enter to continue...")
+        print("Trainng UViT-Semi-Unified-Large-16-384 model.")
     elif args.model_name == 'UViT-Semi-Unified-Huge-16-224':
         model_class = uvit_semi_unified_models.vit_huge_patch16_224
         args.resolution = 224
-        input("Trainng UViT-Semi-Unified-Huge-16-224 model. Press Enter to continue...")
+        print("Trainng UViT-Semi-Unified-Huge-16-224 model.")
     elif args.model_name == 'UViT-Semi-Unified-Huge-16-384':
         model_class = uvit_semi_unified_models.vit_huge_patch16_384
         args.resolution = 384
-        input("Trainng UViT-Huge-16-384 model. Press Enter to continue...")
+        print("Trainng UViT-Huge-16-384 model.")
 
     ######################################################################################################
     # SWIN MODELS
@@ -678,190 +722,190 @@ def set_model(args):
     if args.model_name == 'Swin-Tiny-224':
         model_class = swin_models.swin_tiny_patch4_window7_224
         args.resolution = 224
-        input("Trainng Swin-Tiny-224 model. Press Enter to continue...")
+        print("Trainng Swin-Tiny-224 model.")
     elif args.model_name == 'Swin-Small-224':
         model_class = swin_models.swin_small_patch4_window7_224
         args.resolution = 224
-        input("Trainng Swin-Small-224 model. Press Enter to continue...")
+        print("Trainng Swin-Small-224 model.")
     elif args.model_name == 'Swin-Base-224':
         model_class = swin_models.swin_base_patch4_window7_224
         args.resolution = 224
-        input("Trainng Swin-Base-224 model. Press Enter to continue...")
+        print("Trainng Swin-Base-224 model.")
     elif args.model_name == 'Swin-Base-384':
         model_class = swin_models.swin_base_patch4_window7_384
         args.resolution = 384
-        input("Trainng Swin-Base-384 model. Press Enter to continue...")
+        print("Trainng Swin-Base-384 model.")
     elif args.model_name == 'Swin-Large-224':
         model_class = swin_models.swin_large_patch4_window7_224
         args.resolution = 224
-        input("Trainng Swin-Large-224 model. Press Enter to continue...")
+        print("Trainng Swin-Large-224 model.")
     elif args.model_name == 'Swin-Large-384':
         model_class = swin_models.swin_large_patch4_window7_384
         args.resolution = 384
-        input("Trainng Swin-Large-384 model. Press Enter to continue...")
+        print("Trainng Swin-Large-384 model.")
     
 
     # import all uswin models
     if args.model_name == 'USwin-Tiny-224':
         model_class = uswin_models.swin_tiny_patch4_window7_224
         args.resolution = 224
-        input("Trainng USwin-Tiny-224 model. Press Enter to continue...")
+        print("Trainng USwin-Tiny-224 model.")
     elif args.model_name == 'USwin-Small-224':
         model_class = uswin_models.swin_small_patch4_window7_224
         args.resolution = 224
-        input("Trainng USwin-Small-224 model. Press Enter to continue...")
+        print("Trainng USwin-Small-224 model.")
     elif args.model_name == 'USwin-Base-224':
         model_class = uswin_models.swin_base_patch4_window7_224
         args.resolution = 224
-        input("Trainng USwin-Base-224 model. Press Enter to continue...")
+        print("Trainng USwin-Base-224 model.")
     elif args.model_name == 'USwin-Base-384':
         model_class = uswin_models.swin_base_patch4_window7_384
         args.resolution = 384
-        input("Trainng USwin-Base-384 model. Press Enter to continue...")
+        print("Trainng USwin-Base-384 model.")
     elif args.model_name == 'USwin-Large-224':
         model_class = uswin_models.swin_large_patch4_window7_224
         args.resolution = 224
-        input("Trainng USwin-Large-224 model. Press Enter to continue...")
+        print("Trainng USwin-Large-224 model.")
     elif args.model_name == 'USwin-Large-384':
         model_class = uswin_models.swin_large_patch4_window7_384
         args.resolution = 384
-        input("Trainng USwin-Large-384 model. Press Enter to continue...")
+        print("Trainng USwin-Large-384 model.")
 
     # import all swin-v2 models
     if args.model_name=="Swin-v2-Tiny-W16":
         model_class = swin_v2_models.swinv2_tiny_window16_256
         args.resolution = 224
-        input("Trainng Swin-v2-Tiny-W16 model. Resolution:224x224. Press Enter to continue...")
+        print("Trainng Swin-v2-Tiny-W16 model. Resolution:224x224.")
     elif args.model_name=="Swin-v2-Tiny-W8":
         model_class = swin_v2_models.swinv2_tiny_window8_256
         args.resolution = 224
-        input("Trainng Swin-v2-Tiny-W8 model. Resolution:224x224. Press Enter to continue...")
+        print("Trainng Swin-v2-Tiny-W8 model. Resolution:224x224.")
     elif args.model_name=="Swin-v2-Small-W16":
         model_class = swin_v2_models.swinv2_small_window16_256
         args.resolution = 224
-        input("Trainng Swin-v2-Small-W7 model. Resolution:224x224. Press Enter to continue...")
+        print("Trainng Swin-v2-Small-W7 model. Resolution:224x224.")
     elif args.model_name=="Swin-v2-Small-W8":
         model_class = swin_v2_models.swinv2_small_window8_256
         args.resolution = 224
-        input("Trainng Swin-v2-Small-W8 model. Resolution:224x224. Press Enter to continue...")
+        print("Trainng Swin-v2-Small-W8 model. Resolution:224x224.")
     elif args.model_name=="Swin-v2-Base-W16":
         model_class = swin_v2_models.swinv2_base_window16_256
         args.resolution = 224
-        input("Trainng Swin-v2-Base-W16 model. Resolution:224x224. Press Enter to continue...")
+        print("Trainng Swin-v2-Base-W16 model. Resolution:224x224.")
     elif args.model_name=="Swin-v2-Base-W12":
         model_class = swin_v2_models.swinv2_base_window12_256
         args.resolution = 224
-        input("Trainng Swin-v2-Base-W12 model. Resolution:224x224. Press Enter to continue...")
+        print("Trainng Swin-v2-Base-W12 model. Resolution:224x224.")
     elif args.model_name=="Swin-v2-Base-W8":
         model_class = swin_v2_models.swinv2_base_window8_256
         args.resolution = 224
-        input("Trainng Swin-v2-Base-W8 model. Resolution:224x224. Press Enter to continue...")
+        print("Trainng Swin-v2-Base-W8 model. Resolution:224x224.")
     elif args.model_name=="Swin-v2-Base-W12to16":
         model_class = swin_v2_models.swinv2_base_window12to16_192to256
     elif args.model_name=="Swin-v2-Base-W12to24":
         model_class = swin_v2_models.swinv2_base_window12to24_192to384
         args.resolution = 224
-        input("Trainng Swin-v2-Base-W12to24 model. Resolution:224x224. Press Enter to continue...")
+        print("Trainng Swin-v2-Base-W12to24 model. Resolution:224x224.")
     elif args.model_name=="Swin-v2-Large-W12":
         model_class = swin_v2_models.swinv2_large_window12_192
         args.resolution = 224
-        input("Trainng Swin-v2-Large-W12 model. Resolution:224x224. Press Enter to continue...")
+        print("Trainng Swin-v2-Large-W12 model. Resolution:224x224.")
     elif args.model_name=="Swin-v2-LargeW12to16":
         model_class = swin_v2_models.swinv2_large_window12to16_192to256
         args.resolution = 224
-        input("Trainng Swin-v2-Large-W12to16 model. Resolution:224x224. Press Enter to continue...")
+        print("Trainng Swin-v2-Large-W12to16 model. Resolution:224x224.")
     elif args.model_name=="Swin-v2-Large-W12to24":
         model_class = swin_v2_models.swinv2_large_window12to24_192to384
         args.resolution = 224
-        input("Trainng Swin-v2-Large-W12to24 model. Resolution:224x224. Press Enter to continue...")
+        print("Trainng Swin-v2-Large-W12to24 model. Resolution:224x224.")
 
     # import all uswin-v2 models
     if args.model_name=="USwin-v2-Tiny-W16":
         model_class = uswin_v2_models.swinv2_tiny_window16_256
         args.resolution = 224
-        input("Trainng USwin-v2-Tiny-W16 model. Resolution:224x224. Press Enter to continue...")
+        print("Trainng USwin-v2-Tiny-W16 model. Resolution:224x224.")
     elif args.model_name=="USwin-v2-Tiny-W8":
         model_class = uswin_v2_models.swinv2_tiny_window8_256
         args.resolution = 224
-        input("Trainng USwin-v2-Tiny-W8 model. Resolution:224x224. Press Enter to continue...")
+        print("Trainng USwin-v2-Tiny-W8 model. Resolution:224x224.")
     elif args.model_name=="USwin-v2-Small-W16":
         model_class = uswin_v2_models.swinv2_small_window16_256
         args.resolution = 224
-        input("Trainng USwin-v2-Small-W7 model. Resolution:224x224. Press Enter to continue...")
+        print("Trainng USwin-v2-Small-W7 model. Resolution:224x224.")
     elif args.model_name=="USwin-v2-Small-W8":
         model_class = uswin_v2_models.swinv2_small_window8_256
         args.resolution = 224
-        input("Trainng USwin-v2-Small-W8 model. Resolution:224x224. Press Enter to continue...")
+        print("Trainng USwin-v2-Small-W8 model. Resolution:224x224.")
     elif args.model_name=="USwin-v2-Base-W16":
         model_class = uswin_v2_models.swinv2_base_window16_256
         args.resolution = 224
-        input("Trainng USwin-v2-Base-W16 model. Resolution:224x224. Press Enter to continue...")
+        print("Trainng USwin-v2-Base-W16 model. Resolution:224x224.")
     elif args.model_name=="USwin-v2-Base-W12":
         model_class = uswin_v2_models.swinv2_base_window12_256
         args.resolution = 224
-        input("Trainng USwin-v2-Base-W12 model. Resolution:224x224. Press Enter to continue...")
+        print("Trainng USwin-v2-Base-W12 model. Resolution:224x224.")
     elif args.model_name=="USwin-v2-Base-W8":
         model_class = uswin_v2_models.swinv2_base_window8_256
         args.resolution = 224
-        input("Trainng USwin-v2-Base-W8 model. Resolution:224x224. Press Enter to continue...")
+        print("Trainng USwin-v2-Base-W8 model. Resolution:224x224.")
     elif args.model_name=="USwin-v2-Base-W12to16":
         model_class = uswin_v2_models.swinv2_base_window12to16_192to256
     elif args.model_name=="USwin-v2-Base-W12to24":
         model_class = uswin_v2_models.swinv2_base_window12to24_192to384
         args.resolution = 224
-        input("Trainng USwin-v2-Base-W12to24 model. Resolution:224x224. Press Enter to continue...")
+        print("Trainng USwin-v2-Base-W12to24 model. Resolution:224x224.")
     elif args.model_name=="USwin-v2-Large-W12":
         model_class = uswin_v2_models.swinv2_large_window12_192
         args.resolution = 224
-        input("Trainng USwin-v2-Large-W12 model. Resolution:224x224. Press Enter to continue...")
+        print("Trainng USwin-v2-Large-W12 model. Resolution:224x224.")
     elif args.model_name=="USwin-v2-LargeW12to16":
         model_class = uswin_v2_models.swinv2_large_window12to16_192to256
         args.resolution = 224
-        input("Trainng USwin-v2-Large-W12to16 model. Resolution:224x224. Press Enter to continue...")
+        print("Trainng USwin-v2-Large-W12to16 model. Resolution:224x224.")
     elif args.model_name=="USwin-v2-Large-W12to24":
         model_class = uswin_v2_models.swinv2_large_window12to24_192to384
         args.resolution = 224
-        input("Trainng USwin-v2-Large-W12to24 model. Resolution:224x224. Press Enter to continue...")
+        print("Trainng USwin-v2-Large-W12to24 model. Resolution:224x224.")
     
     # import all models for uswin_semi_unified_models
     if args.model_name == 'USwin-Semi-Unified-Tiny-224':
         model_class = uswin_semi_unified_models.swin_tiny_patch4_window7_224
         args.resolution = 224
-        input("Trainng USwin-Semi-Unified-Tiny-224 model. Press Enter to continue...")
+        print("Trainng USwin-Semi-Unified-Tiny-224 model.")
     elif args.model_name == 'USwin-Semi-Unified-Small-224':
         model_class = uswin_semi_unified_models.swin_small_patch4_window7_224
         args.resolution = 224
-        input("Trainng USwin-Semi-Unified-Small-224 model. Press Enter to continue...")
+        print("Trainng USwin-Semi-Unified-Small-224 model.")
     elif args.model_name == 'USwin-Semi-Unified-Base-224':
         model_class = uswin_semi_unified_models.swin_base_patch4_window7_224
         args.resolution = 224
-        input("Trainng USwin-Semi-Unified-Base-224 model. Press Enter to continue...")
+        print("Trainng USwin-Semi-Unified-Base-224 model.")
     elif args.model_name == 'USwin-Semi-Unified-Base-384':
         model_class = uswin_semi_unified_models.swin_base_patch4_window7_384
         args.resolution = 384
-        input("Trainng USwin-Semi-Unified-Base-384 model. Press Enter to continue...")
+        print("Trainng USwin-Semi-Unified-Base-384 model.")
     elif args.model_name == 'USwin-Semi-Unified-Large-224':
         model_class = uswin_semi_unified_models.swin_large_patch4_window7_224
         args.resolution = 224
-        input("Trainng USwin-Semi-Unified-Large-224 model. Press Enter to continue...")
+        print("Trainng USwin-Semi-Unified-Large-224 model.")
     elif args.model_name == 'USwin-Semi-Unified-Semi-Unified-Large-384':
         model_class = uswin_semi_unified_models.swin_large_patch4_window7_384
         args.resolution = 384
-        input("Trainng USwin-Semi-Unified-Large-384 model. Press Enter to continue...")
+        print("Trainng USwin-Semi-Unified-Large-384 model.")
 
     # import all models for uswin_v2_semi_unified_models
     if args.model_name=="USwin-v2-Tiny-W16-Semi-Unified":
         model_class = uswin_v2_semi_unified_models.swinv2_tiny_window16_256
         args.resolution = 224
-        input("Trainng USwin-v2-Tiny-W16-Semi-Unified-224 model. Resolution:224x224. Press Enter to continue...")
+        print("Trainng USwin-v2-Tiny-W16-Semi-Unified-224 model. Resolution:224x224.")
     elif args.model_name=="USwin-v2-Tiny-W8-Semi-Unified":
         model_class = uswin_v2_semi_unified_models.swinv2_tiny_window8_256
         args.resolution = 224
-        input("Trainng USwin-v2-Tiny-W8-Semi-Unified-224 model. Resolution:224x224. Press Enter to continue...")
+        print("Trainng USwin-v2-Tiny-W8-Semi-Unified-224 model. Resolution:224x224.")
     elif args.model_name=="USwin-v2-Small-W16-Semi-Unified":
         model_class = uswin_v2_semi_unified_models.swinv2_small_window16_256
         args.resolution = 224
-        input("Trainng USwin-v2-Small-W7-Semi-Unified-224 model. Resolution:224x224. Press Enter to continue...")
+        print("Trainng USwin-v2-Small-W7-Semi-Unified-224 model. Resolution:224x224.")
     elif args.model_name=="USwin-v2-Small-W8-Semi-Unified":
         model_class = uswin_v2_semi_unified_models.swinv2_small_window8_256
         args.resolution = 224
